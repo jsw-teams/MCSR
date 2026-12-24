@@ -41,7 +41,7 @@ test("local native TCP adapter completes Java 1.20.1 login and streams a flat-wo
     await once(client, "connect");
     client.write(concat(makeHandshake(2), makeLoginStart("McsrTcpTest")));
     const frames = [];
-    for (let index = 0; index < 20; index++) frames.push(await reader.next());
+    for (let index = 0; index < 22; index++) frames.push(await reader.next());
     const packetIds = frames.map(readPacketId);
     assert.equal(packetIds[0], 2, "Login Success comes first");
     assert.ok(packetIds.includes(0x28), "Join Game packet is present");
@@ -153,7 +153,7 @@ async function connectLoggedIn(serverPort, username) {
   await once(client, "connect");
   client.write(concat(makeHandshake(2), makeLoginStart(username)));
   const initialFrames = [];
-  for (let index = 0; index < 20; index++) initialFrames.push(await reader.next());
+  for (let index = 0; index < 22; index++) initialFrames.push(await reader.next());
   return { client, reader, initialFrames };
 }
 

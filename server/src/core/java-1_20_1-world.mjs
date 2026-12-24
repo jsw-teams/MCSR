@@ -1,6 +1,7 @@
 const encoder = new TextEncoder();
 import itemBlockStates from "./data/java-1.20.1-item-block-states.json" with { type: "json" };
 import networkRegistryData from "./data/java-1.20.1-network-registries.json" with { type: "json" };
+import networkRegistryData764 from "./data/java-1.20.2-network-registries.json" with { type: "json" };
 
 const DIMENSION = "minecraft:overworld";
 const WORLD_NAME = "mcsr:overworld";
@@ -23,13 +24,16 @@ const DOUBLE_REGISTRY_FIELDS = new Set([
   "minecraft:worldgen/biome.effects.mood_sound.offset"
 ]);
 const LONG_REGISTRY_FIELDS = new Set(["minecraft:dimension_type.fixed_time"]);
-let cachedFlatChunkTail = null;
+const cachedFlatChunkTails = new Map();
 const cachedInitialChunks = new Map();
 
 export function createJava1201LoginPackets(username, options = {}) {
   const uuid = deriveJava1201OfflineUuid(username);
   const entityId = Number.isInteger(options.entityId) ? Math.max(1, options.entityId & 0x7fffffff) : 1;
   const worldBlocks = options.worldBlocks && typeof options.worldBlocks === "object" ? options.worldBlocks : {};
+  const protocolVersion = options.protocolVersion ?? 763;
+  const spawnYaw = Number.isFinite(options.spawnYaw) ? options.spawnYaw : 0;
+  const spawnPitch = Number.isFinite(options.spawnPitch) ? options.spawnPitch : 0;
 
   const join = new Writer();
   join.i32(entityId);
@@ -52,7 +56,7 @@ export function createJava1201LoginPackets(username, options = {}) {
   join.u8(0); // no death location
   join.varInt(0); // portal cooldown
 
-  const packets = [
+  const packets763 = [
     encodePacket(0x28, join.finish()),
     encodePacket(0x6b, encodeFeatureFlags()),
     encodePacket(0x0c, Uint8Array.of(2, 0)),
@@ -62,22 +66,88 @@ export function createJava1201LoginPackets(username, options = {}) {
     encodePacket(0x4e, encodeChunkCoordinates(0, 0)),
     encodePacket(0x4f, encodeVarInt(2)),
     encodePacket(0x5c, encodeVarInt(2)),
-    ...initialChunks(worldBlocks),
-    encodePacket(0x3c, encodeInitialPosition())
+    ...initialChunks(worldBlocks, protocolVersion === 764 ? 39 : 0),
+    ...(options.entities ?? []).filter((entity) => entity.alive !== false)
+      .flatMap(createJava1201SheepSpawnPackets),
+    encodePacket(0x3c, encodeInitialPosition(spawnYaw, spawnPitch))
   ];
+  const packets = protocolVersion === 764
+    ? addJava1202ChunkBatch(packets763.filter((packet) => readEncodedPacketId(packet) !== 0x6b)
+      .map((packet) => translateJava1201PacketTo764(packet, entityId)))
+    : packets763;
 
   return { packets, uuid, player: {
-    username, uuid: bytesToHex(uuid), entityId, gameMode: 1, x: 0.5, y: 65, z: 0.5, yaw: 0, pitch: 0,
-    chunkCenterX: 0, chunkCenterZ: 0, loadedChunks: initialChunkKeys(), worldBlocks: {}, hotbar: Array(9).fill(0), selectedHotbar: 0
+    username, uuid: bytesToHex(uuid), entityId, gameMode: 1, x: 0.5, y: 65, z: 0.5, yaw: spawnYaw, pitch: spawnPitch,
+    chunkCenterX: 0, chunkCenterZ: 0, loadedChunks: initialChunkKeys(), worldBlocks: {}, protocolVersion,
+    hotbar: Array(9).fill(0), selectedHotbar: 0
   } };
 }
 
-export function createJava1201ChunkPacket(chunkX, chunkZ, blockOverrides = {}) {
+function addJava1202ChunkBatch(packets) {
+  const firstChunk = packets.findIndex((packet) => readEncodedPacketId(packet) === 0x25);
+  if (firstChunk < 0) throw new Error("Java 1.20.2 login is missing chunk data");
+  packets.splice(firstChunk, 0, encodePacket(0x0d, new Uint8Array(0)));
+  packets.splice(firstChunk + 10, 0, encodePacket(0x0c, encodeVarInt(9)));
+  return packets;
+}
+
+export function createJava1202ConfigurationPackets() {
+  const codec = encodeDimensionRegistry(networkRegistryData764);
+  // Configuration Registry Data uses an unnamed NBT compound root.
+  const anonymousCodec = new Uint8Array(codec.byteLength - 2);
+  anonymousCodec[0] = codec[0];
+  anonymousCodec.set(codec.subarray(3), 1);
+  return [
+    encodePacket(0x05, anonymousCodec),
+    encodePacket(0x07, encodeFeatureFlags()),
+    encodePacket(0x02, new Uint8Array(0))
+  ];
+}
+
+export function createJava1202PlayerInfoAddPacket(player) {
+  const body = new Writer();
+  body.u8(0x1d); // add profile, set game mode, listed, and latency
+  body.varInt(1);
+  body.raw(uuidFromString(player.uuid));
+  body.mcString(player.username);
+  body.varInt(0); // profile properties
+  body.varInt(1); // creative
+  body.varInt(1); // listed
+  body.varInt(0); // latency
+  return encodePacket(0x3c, body.finish());
+}
+
+export function createJava1202NamedPlayerSpawnPacket(player) {
+  const body = new Writer();
+  body.varInt(player.entityId);
+  body.raw(uuidFromString(player.uuid));
+  body.varInt(122); // minecraft:player in protocol 764's entity registry
+  body.f64(player.x);
+  body.f64(player.y);
+  body.f64(player.z);
+  body.i8(angleByte(player.pitch));
+  body.i8(angleByte(player.yaw));
+  body.i8(angleByte(player.yaw));
+  body.varInt(0);
+  body.i16(0); body.i16(0); body.i16(0);
+  return encodePacket(0x01, body.finish());
+}
+
+export function createJava1201WorldEntities() {
+  return [
+    { entityId: 0x7fff0001, uuid: "8bf75f5f-1b02-4ab0-aaf9-1020d7100001", type: "sheep",
+      x: 2.5, y: 65, z: 0.5, health: 8, baby: false, sheared: false, fed: false, alive: true },
+    { entityId: 0x7fff0002, uuid: "8bf75f5f-1b02-4ab0-aaf9-1020d7100002", type: "sheep",
+      x: 4.5, y: 65, z: 0.5, health: 8, baby: false, sheared: false, fed: false, alive: true }
+  ];
+}
+
+export function createJava1201ChunkPacket(chunkX, chunkZ, blockOverrides = {}, biomeId = 0) {
   const hasOverrides = Object.keys(blockOverrides).length > 0;
   const initialKey = `${chunkX},${chunkZ}`;
   const isInitialChunk = Math.abs(chunkX) <= 1 && Math.abs(chunkZ) <= 1;
   if (!hasOverrides && isInitialChunk) {
-    const cached = cachedInitialChunks.get(initialKey);
+    const cached = cachedInitialChunks.get(`${initialKey},${biomeId}`);
     if (cached) return cached;
   }
 
@@ -85,24 +155,24 @@ export function createJava1201ChunkPacket(chunkX, chunkZ, blockOverrides = {}) {
   packet.i32(chunkX);
   packet.i32(chunkZ);
   if (hasOverrides) {
-    packet.raw(encodeChunkTail(chunkX, chunkZ, blockOverrides));
+    packet.raw(encodeChunkTail(chunkX, chunkZ, blockOverrides, biomeId));
   } else {
-    cachedFlatChunkTail ??= encodeChunkTail(0, 0, {});
-    packet.raw(cachedFlatChunkTail);
+    if (!cachedFlatChunkTails.has(biomeId)) cachedFlatChunkTails.set(biomeId, encodeChunkTail(0, 0, {}, biomeId));
+    packet.raw(cachedFlatChunkTails.get(biomeId));
   }
   const encoded = encodePacket(0x24, packet.finish());
-  if (!hasOverrides && isInitialChunk) cachedInitialChunks.set(initialKey, encoded);
+  if (!hasOverrides && isInitialChunk) cachedInitialChunks.set(`${initialKey},${biomeId}`, encoded);
   return encoded;
 }
 
-function encodeChunkTail(chunkX, chunkZ, blockOverrides) {
+function encodeChunkTail(chunkX, chunkZ, blockOverrides, biomeId = 0) {
   const sections = new Writer();
   for (let sectionY = -4; sectionY < 20; sectionY++) {
     const values = sectionData(sectionY, chunkX, chunkZ, blockOverrides);
     const nonAir = values.reduce((count, state) => count + (state === 0 ? 0 : 1), 0);
     sections.i16(nonAir);
     writePalettedContainer(sections, values, 4096, 4, 15);
-    writeSingleValuedContainer(sections, 0);
+    writeSingleValuedContainer(sections, biomeId);
   }
 
   const packet = new Writer();
@@ -167,6 +237,43 @@ export function createJava1201EntityDestroyPacket(entityId) {
   return encodePacket(0x3e, body.finish());
 }
 
+export function createJava1201SheepSpawnPackets(sheep) {
+  const body = new Writer();
+  body.varInt(sheep.entityId);
+  body.raw(uuidFromString(sheep.uuid));
+  body.varInt(82); // minecraft:sheep in protocol 763's entity_type registry
+  body.f64(sheep.x);
+  body.f64(sheep.y);
+  body.f64(sheep.z);
+  body.i8(0); // pitch
+  body.i8(0); // yaw
+  body.i8(0); // head yaw
+  body.varInt(0); // object data
+  body.i16(0); body.i16(0); body.i16(0); // velocity
+  const packets = [encodePacket(0x01, body.finish())];
+  const metadata = createJava1201SheepMetadataPacket(sheep);
+  if (metadata) packets.push(metadata);
+  return packets;
+}
+
+export function createJava1201SheepMetadataPacket(sheep) {
+  if (sheep.baby !== true && sheep.sheared !== true && sheep.health === 8) return null;
+  const metadata = new Writer();
+  metadata.varInt(sheep.entityId);
+  if (sheep.health !== 8) { metadata.u8(9); metadata.varInt(3); metadata.f32(sheep.health); }
+  if (sheep.baby === true) { metadata.u8(16); metadata.varInt(8); metadata.u8(1); }
+  if (sheep.sheared === true) { metadata.u8(17); metadata.varInt(0); metadata.u8(0x10); }
+  metadata.u8(0xff);
+  return encodePacket(0x52, metadata.finish());
+}
+
+export function createJava1201EntityStatusPacket(entityId, status) {
+  const body = new Writer();
+  body.i32(entityId);
+  body.i8(status);
+  return encodePacket(0x1c, body.finish());
+}
+
 export function createJava1201EntityTeleportPacket(player) {
   const body = new Writer();
   body.varInt(player.entityId);
@@ -185,14 +292,14 @@ export function createJava1201DisconnectPacket(reason) {
   return encodePacket(0x1a, body.finish());
 }
 
-export function createJava1201ChunkWindow(centerX, centerZ, loadedKeys = [], blockOverrides = {}) {
+export function createJava1201ChunkWindow(centerX, centerZ, loadedKeys = [], blockOverrides = {}, biomeId = 0) {
   const loaded = new Set(loadedKeys);
   const writes = [];
   for (let z = centerZ - 1; z <= centerZ + 1; z++) {
     for (let x = centerX - 1; x <= centerX + 1; x++) {
       const key = `${x},${z}`;
       if (loaded.has(key)) continue;
-      writes.push(createJava1201ChunkPacket(x, z, blockOverrides));
+      writes.push(createJava1201ChunkPacket(x, z, blockOverrides, biomeId));
       loaded.add(key);
     }
   }
@@ -218,10 +325,10 @@ export function encodeJava1201Position(x, y, z) {
   return packPosition(x, y, z);
 }
 
-function initialChunks(blockOverrides) {
+function initialChunks(blockOverrides, biomeId = 0) {
   const chunks = [];
   for (let z = -1; z <= 1; z++) {
-    for (let x = -1; x <= 1; x++) chunks.push(createJava1201ChunkPacket(x, z, blockOverrides));
+    for (let x = -1; x <= 1; x++) chunks.push(createJava1201ChunkPacket(x, z, blockOverrides, biomeId));
   }
   return chunks;
 }
@@ -262,16 +369,107 @@ function encodeSpawnPosition() {
   return writer.finish();
 }
 
-function encodeInitialPosition() {
+function encodeInitialPosition(yaw = 0, pitch = 0) {
   const writer = new Writer();
   writer.f64(0.5);
   writer.f64(65);
   writer.f64(0.5);
-  writer.f32(0);
-  writer.f32(0);
+  writer.f32(yaw);
+  writer.f32(pitch);
   writer.u8(0);
   writer.varInt(1);
   return writer.finish();
+}
+
+export function translateJava1201PacketTo764(frame, entityId = 1) {
+  const packetId = readEncodedPacketId(frame);
+  const length = readVarIntAt(frame, 0);
+  const encodedId = readVarIntAt(frame, length.next);
+  const body = frame.subarray(encodedId.next);
+  if (packetId === 0x28) return encodePacket(0x29, encodeJava1202JoinGame(entityId));
+  const mappedIds = new Map([
+    [0x01, 0x01], [0x03, 0x01], [0x06, 0x05], [0x0a, 0x09], [0x0c, 0x0b],
+    [0x1a, 0x1b], [0x1c, 0x1d], [0x1e, 0x1f], [0x23, 0x24], [0x24, 0x25],
+    [0x34, 0x36], [0x39, 0x3b], [0x3e, 0x40], [0x3c, 0x3e], [0x4e, 0x50],
+    [0x4f, 0x51], [0x50, 0x52], [0x52, 0x54], [0x57, 0x59], [0x5c, 0x5e],
+    [0x68, 0x6b]
+  ]);
+  const mappedId = mappedIds.get(packetId);
+  if (mappedId === undefined) throw new Error(`no Java 1.20.2 outbound mapping for Java 1.20.1 packet ${packetId}`);
+  if (packetId === 0x03) return encodePacket(0x01, encodeJava1202PlayerSpawn(body));
+  if (packetId === 0x24) return encodePacket(mappedId, removeNbtRootName(body, 8));
+  return encodePacket(mappedId, body);
+}
+
+function removeNbtRootName(body, offset) {
+  if (offset + 3 > body.byteLength || body[offset] !== 10 || body[offset + 1] !== 0 || body[offset + 2] !== 0) {
+    throw new Error("invalid Java 1.20.1 chunk heightmap NBT root");
+  }
+  const converted = new Uint8Array(body.byteLength - 2);
+  converted.set(body.subarray(0, offset + 1), 0);
+  converted.set(body.subarray(offset + 3), offset + 1);
+  return converted;
+}
+
+function encodeJava1202JoinGame(entityId) {
+  const body = new Writer();
+  body.i32(entityId);
+  body.u8(0); // not hardcore
+  body.varInt(1);
+  body.mcString(DIMENSION);
+  body.varInt(20);
+  body.varInt(2);
+  body.varInt(2);
+  body.u8(0); // reduced debug information
+  body.u8(1); // respawn screen enabled
+  body.u8(0); // limited crafting disabled
+  body.mcString(DIMENSION);
+  body.mcString(WORLD_NAME);
+  body.i64(0n);
+  body.u8(1); // creative
+  body.i8(-1); // previous game mode
+  body.u8(0); // not a debug world
+  body.u8(1); // flat world
+  body.u8(0); // no death location
+  body.varInt(0); // portal cooldown
+  return body.finish();
+}
+
+function encodeJava1202PlayerSpawn(oldBody) {
+  const sourceId = readVarIntAt(oldBody, 0);
+  let cursor = sourceId.next;
+  if (cursor + 16 + 24 + 2 > oldBody.byteLength) throw new Error("truncated Java player spawn packet");
+  const body = new Writer();
+  body.varInt(sourceId.value);
+  body.raw(oldBody.subarray(cursor, cursor + 16)); cursor += 16;
+  body.varInt(122); // minecraft:player
+  body.raw(oldBody.subarray(cursor, cursor + 24)); cursor += 24;
+  const yaw = oldBody[cursor];
+  const pitch = oldBody[cursor + 1];
+  body.u8(pitch);
+  body.u8(yaw);
+  body.u8(yaw);
+  body.varInt(0);
+  body.i16(0); body.i16(0); body.i16(0);
+  return body.finish();
+}
+
+function readEncodedPacketId(frame) {
+  const length = readVarIntAt(frame, 0);
+  if (length.next + length.value !== frame.byteLength) throw new Error("invalid encoded packet frame");
+  return readVarIntAt(frame, length.next).value;
+}
+
+function readVarIntAt(bytes, offset) {
+  let value = 0;
+  for (let index = 0; index < 5; index++) {
+    const position = offset + index;
+    if (position >= bytes.byteLength) throw new Error("truncated encoded packet VarInt");
+    const byte = bytes[position];
+    value |= (byte & 0x7f) << (index * 7);
+    if ((byte & 0x80) === 0) return { value, next: position + 1 };
+  }
+  throw new Error("encoded packet VarInt is too long");
 }
 
 function encodeChunkCoordinates(x, z) {
@@ -361,10 +559,10 @@ function parseBlockKey(value) {
   return match ? { x: Number(match[1]), y: Number(match[2]), z: Number(match[3]) } : null;
 }
 
-function encodeDimensionRegistry() {
+function encodeDimensionRegistry(registryData = networkRegistryData) {
   const writer = new Writer();
   writer.u8(10); writer.string("");
-  for (const registry of Object.values(networkRegistryData.registries)) {
+  for (const registry of Object.values(registryData.registries)) {
     writeNetworkRegistry(writer, registry);
   }
   writer.u8(0);

@@ -2,26 +2,41 @@ import { createServer } from "node:net";
 import { advanceSession, createSession, issueKeepAlive } from "../core/minecraft-status.mjs";
 import {
   createJava1201EntityDestroyPacket,
+  createJava1201EntityStatusPacket,
   createJava1201EntityTeleportPacket,
+  createJava1201SheepMetadataPacket,
+  createJava1201SheepSpawnPackets,
+  createJava1201WorldEntities,
   createJava1201PlayerInfoAddPacket,
   createJava1201PlayerRemovePacket,
   createJava1201NamedPlayerSpawnPacket,
-  createJava1201BlockChangePacket
+  createJava1201BlockChangePacket,
+  createJava1202NamedPlayerSpawnPacket,
+  createJava1202PlayerInfoAddPacket,
+  translateJava1201PacketTo764
 } from "../core/java-1_20_1-world.mjs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+const testNumber = (name, fallback = 0) => {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) ? value : fallback;
+};
 
 const defaultStatus = {
   protocol: 763,
   versionName: "1.20.1",
   description: "MCSR serverless research runtime",
   maxPlayers: 20,
-  onlinePlayers: 0
+  onlinePlayers: 0,
+  spawnYaw: testNumber("MCSR_TEST_SPAWN_YAW"),
+  spawnPitch: testNumber("MCSR_TEST_SPAWN_PITCH")
 };
 
 export function createTcpServer({ host = "127.0.0.1", port = 25565, options = defaultStatus, keepAliveIntervalMs = 15_000 } = {}) {
   const peers = new Set();
   const worldBlocks = {};
+  const worldEntities = createJava1201WorldEntities();
   let nextEntityId = 1;
   let nextKeepAliveId = BigInt(Date.now()) * 1000n;
   const server = createServer({ allowHalfOpen: false }, (socket) => {
@@ -39,6 +54,7 @@ export function createTcpServer({ host = "127.0.0.1", port = 25565, options = de
         ...options,
         traceProtocolPackets: process.env.MCSR_TEST_TRACE === "1",
         worldBlocks,
+        entities: worldEntities,
         onlinePlayers: online.length,
         onlineNames: online.map((item) => item.session.player.username)
       });
@@ -63,6 +79,8 @@ export function createTcpServer({ host = "127.0.0.1", port = 25565, options = de
             ? { username: event.player.username, x: event.player.x, y: event.player.y, z: event.player.z }
             : event.type === "block-change"
               ? { x: event.x, y: event.y, z: event.z, stateId: event.stateId }
+              : event.type.startsWith("entity-")
+                ? { entityId: event.entityId ?? event.entity?.entityId, username: event.username ?? null }
               : { username: event.player.username };
           console.log(JSON.stringify({ metric: `mcsr.test.${event.type}`, ...fields }));
         }
@@ -87,11 +105,13 @@ export function createTcpServer({ host = "127.0.0.1", port = 25565, options = de
         if (process.env.MCSR_TEST_TRACE === "1") {
           console.log(JSON.stringify({ metric: "mcsr.test.player-leave", username: peer.session.player.username, reason: peer.closeReason }));
         }
-        const removePackets = [
-          createJava1201PlayerRemovePacket(peer.session.player.uuid),
-          createJava1201EntityDestroyPacket(peer.session.player.entityId)
-        ];
-        for (const recipient of onlinePeers()) for (const packet of removePackets) recipient.socket.write(packet);
+        for (const recipient of onlinePeers()) {
+          const removePackets = [
+            translateForPeer(createJava1201PlayerRemovePacket(peer.session.player.uuid), recipient),
+            translateForPeer(createJava1201EntityDestroyPacket(peer.session.player.entityId), recipient)
+          ];
+          for (const packet of removePackets) recipient.socket.write(packet);
+        }
       }
     });
   });
@@ -124,29 +144,68 @@ export function createTcpServer({ host = "127.0.0.1", port = 25565, options = de
       source.joined = true;
       const players = onlinePeers().filter((peer) => peer !== source).map((peer) => peer.session.player);
       for (const player of players) {
-        source.socket.write(createJava1201PlayerInfoAddPacket(player));
-        source.socket.write(createJava1201NamedPlayerSpawnPacket(player));
+        source.socket.write(playerInfoPacket(player, source.session.protocolVersion));
+        source.socket.write(playerSpawnPacket(player, source.session.protocolVersion));
       }
       for (const recipient of peers) {
         if (recipient === source || recipient.session.phase !== "play") continue;
-        recipient.socket.write(createJava1201PlayerInfoAddPacket(event.player));
-        recipient.socket.write(createJava1201NamedPlayerSpawnPacket(event.player));
+        recipient.socket.write(playerInfoPacket(event.player, recipient.session.protocolVersion));
+        recipient.socket.write(playerSpawnPacket(event.player, recipient.session.protocolVersion));
       }
       return;
     }
     if (event.type === "player-move") {
-      const packet = createJava1201EntityTeleportPacket(event.player);
-      for (const recipient of onlinePeers()) if (recipient !== source) recipient.socket.write(packet);
+      for (const recipient of onlinePeers()) if (recipient !== source) {
+        recipient.socket.write(translateForPeer(createJava1201EntityTeleportPacket(event.player), recipient));
+      }
       return;
     }
     if (event.type === "block-change") {
-      const packet = createJava1201BlockChangePacket(event.x, event.y, event.z, event.stateId);
-      for (const recipient of onlinePeers()) if (recipient !== source) recipient.socket.write(packet);
+      for (const recipient of onlinePeers()) if (recipient !== source) {
+        recipient.socket.write(translateForPeer(createJava1201BlockChangePacket(event.x, event.y, event.z, event.stateId), recipient));
+      }
+      return;
+    }
+    if (event.type === "entity-hurt" || event.type === "entity-shear") {
+      const entity = worldEntities.find((item) => item.entityId === event.entityId);
+      const metadata = entity && createJava1201SheepMetadataPacket(entity);
+      if (metadata) for (const recipient of onlinePeers()) recipient.socket.write(translateForPeer(metadata, recipient));
+      if (event.type === "entity-hurt") {
+        const status = createJava1201EntityStatusPacket(event.entityId, 2);
+        for (const recipient of onlinePeers()) recipient.socket.write(translateForPeer(status, recipient));
+      }
+      return;
+    }
+    if (event.type === "entity-death") {
+      const packet = createJava1201EntityDestroyPacket(event.entityId);
+      for (const recipient of onlinePeers()) recipient.socket.write(translateForPeer(packet, recipient));
+      return;
+    }
+    if (event.type === "entity-breed") {
+      const hearts = createJava1201EntityStatusPacket(event.entity.entityId, 18);
+      const spawn = createJava1201SheepSpawnPackets(event.entity);
+      for (const recipient of onlinePeers()) {
+        recipient.socket.write(translateForPeer(hearts, recipient));
+        for (const packet of spawn) recipient.socket.write(translateForPeer(packet, recipient));
+      }
     }
   }
 
   server.worldBlocks = worldBlocks;
+  server.worldEntities = worldEntities;
   return server.listen(port, host);
+}
+
+function translateForPeer(packet, peer) {
+  return peer.session.protocolVersion === 764 ? translateJava1201PacketTo764(packet) : packet;
+}
+
+function playerInfoPacket(player, protocolVersion) {
+  return protocolVersion === 764 ? createJava1202PlayerInfoAddPacket(player) : createJava1201PlayerInfoAddPacket(player);
+}
+
+function playerSpawnPacket(player, protocolVersion) {
+  return protocolVersion === 764 ? createJava1202NamedPlayerSpawnPacket(player) : createJava1201NamedPlayerSpawnPacket(player);
 }
 
 function readPacketId(frame) {

@@ -39,11 +39,61 @@ test("a failed world transaction invalidates the uncommitted in-memory edit", as
   assert.deepEqual(await store.load(), {});
 });
 
+test("entity interactions persist and reconstruct sheep state across Durable Object instances", async () => {
+  const storage = new MemoryStorage();
+  const firstInstance = new DurableWorldStore(storage);
+  const entities = await firstInstance.loadEntities();
+  entities[0].fed = true;
+  entities[1].fed = true;
+  entities.push({
+    entityId: 0x7fff0003, uuid: "8bf75f5f-1b02-4ab0-aaf9-1020d7100003", type: "sheep",
+    x: 3.5, y: 65, z: 0.5, health: 8, baby: true, sheared: false, fed: false, alive: true
+  });
+  await firstInstance.persistEntities([{ type: "entity-breed", entity: entities[2] }]);
+
+  const restartedInstance = new DurableWorldStore(storage);
+  assert.deepEqual(await restartedInstance.loadEntities(), entities);
+});
+
+test("failed entity persistence discards mutated cache and reloads the committed state", async () => {
+  const storage = new MemoryStorage();
+  const store = new DurableWorldStore(storage);
+  const entities = await store.loadEntities();
+  const committed = structuredClone(entities);
+  entities[0].sheared = true;
+  storage.failNextTransaction = true;
+  await assert.rejects(store.persistEntities([{ type: "entity-change", entityId: entities[0].entityId }]),
+    /injected storage failure/);
+  assert.deepEqual(await store.loadEntities(), committed);
+});
+
+test("one client transition commits block and entity changes in one transaction", async () => {
+  const storage = new MemoryStorage();
+  const store = new DurableWorldStore(storage);
+  const blocks = await store.load();
+  const entities = await store.loadEntities();
+  storage.transactionCount = 0;
+  blocks["3,65,0"] = 1;
+  entities[0].sheared = true;
+
+  await store.persistEvents([
+    { type: "block-change", x: 3, y: 65, z: 0, stateId: 1 },
+    { type: "entity-change", entityId: entities[0].entityId }
+  ]);
+
+  assert.equal(storage.transactionCount, 1);
+  const restarted = new DurableWorldStore(storage);
+  assert.equal((await restarted.load())["3,65,0"], 1);
+  assert.equal((await restarted.loadEntities())[0].sheared, true);
+});
+
 class MemoryStorage {
   values = new Map();
   failNextTransaction = false;
+  transactionCount = 0;
 
-  async get(key) { return this.values.get(key); }
+  async get(key) { return structuredClone(this.values.get(key)); }
+  async put(key, value) { this.values.set(key, structuredClone(value)); }
 
   async list({ prefix }) {
     return new Map([...this.values].filter(([key]) => key.startsWith(prefix)));
@@ -52,10 +102,11 @@ class MemoryStorage {
   async sync() {}
 
   async transaction(callback) {
+    this.transactionCount++;
     const next = new Map(this.values);
     const txn = {
-      get: async (key) => next.get(key),
-      put: async (key, value) => next.set(key, value),
+      get: async (key) => structuredClone(next.get(key)),
+      put: async (key, value) => next.set(key, structuredClone(value)),
       delete: async (key) => next.delete(key)
     };
     const result = await callback(txn);

@@ -4,10 +4,16 @@ import {
   createJava1201BlockChangePacket,
   createJava1201DisconnectPacket,
   createJava1201EntityDestroyPacket,
+  createJava1201EntityStatusPacket,
   createJava1201EntityTeleportPacket,
   createJava1201NamedPlayerSpawnPacket,
   createJava1201PlayerInfoAddPacket,
-  createJava1201PlayerRemovePacket
+  createJava1201PlayerRemovePacket,
+  createJava1201SheepMetadataPacket,
+  createJava1201SheepSpawnPackets,
+  createJava1202NamedPlayerSpawnPacket,
+  createJava1202PlayerInfoAddPacket,
+  translateJava1201PacketTo764
 } from "../../core/java-1_20_1-world.mjs";
 import { handleSpectrumConnection } from "./spectrum-connect.mjs";
 import { McsrAdminStore, handleAdminRequest } from "./admin-api.mjs";
@@ -125,6 +131,7 @@ export class McsrRoom extends DurableObject {
     this.env = env;
     this.worldStore = new DurableWorldStore(ctx.storage);
     this.tcpPeers = new Map();
+    this.outboundTails = new WeakMap();
     this.operationTail = Promise.resolve();
     this.keepAliveAlarmScheduled = false;
     this.keepAliveSequence = BigInt(Date.now()) * 1000n;
@@ -147,8 +154,10 @@ export class McsrRoom extends DurableObject {
 
   allocateEntityId() {
     const active = new Set(this.getPeers().map(({ session }) => session.entityId));
-    let candidate = 1 + Math.floor(Math.random() * 0x7ffffffe);
-    while (active.has(candidate)) candidate = candidate === 0x7fffffff ? 1 : candidate + 1;
+    // Reserve the upper ID range for persistent world entities.
+    const maximumPlayerId = 0x7ffeffff;
+    let candidate = 1 + Math.floor(Math.random() * maximumPlayerId);
+    while (active.has(candidate)) candidate = candidate === maximumPlayerId ? 1 : candidate + 1;
     return candidate;
   }
 
@@ -209,7 +218,6 @@ export class McsrRoom extends DurableObject {
         close: (code, reason) => socket.close(code, reason)
       };
       await this.processPeer(peer, message);
-      socket.serializeAttachment(peer.session);
     } catch (error) {
       console.error("MCSR WebSocket session failed:", error instanceof Error ? error.message : "unknown error");
       socket.close(1011, "MCSR session failed");
@@ -217,29 +225,52 @@ export class McsrRoom extends DurableObject {
   }
 
   async processPeer(peer, message) {
-    const result = await this.runSerialized(async () => {
+    return this.runSerialized(async () => {
+      // Two WebSocket message callbacks may be scheduled before either one
+      // commits. Read the attachment only after this transition reaches the
+      // room queue, so an earlier queued packet cannot be overwritten by a
+      // stale session snapshot.
+      if (peer.socket?.deserializeAttachment) {
+        peer.session = peer.socket.deserializeAttachment() ?? peer.session;
+      }
       const worldBlocks = await this.getWorldBlocks();
+      const entities = await this.worldStore.loadEntities();
       const settings = await this.getState();
       const players = this.getPeers().filter((item) => item.session.phase === "play" && item.session.player);
       const next = advanceSession(peer.session, message, {
         ...getStatusOptions(this.env, settings),
         worldBlocks,
+        entities,
         onlinePlayers: players.length,
         onlineNames: players.map((item) => item.session.player.username),
         bannedPlayers: Array.isArray(settings.bannedPlayers) ? settings.bannedPlayers : []
       });
-      await this.worldStore.persist(next.events);
+      await this.worldStore.persistEvents(next.events);
       peer.session = next.session;
       if (peer.socket?.serializeAttachment) peer.socket.serializeAttachment(next.session);
-      return next;
+      for (const bytes of next.writes) this.enqueuePeerSend(peer, bytes);
+      for (const event of next.events ?? []) await this.publish(peer, event);
+      if (next.close) {
+        this.enqueuePeerClose(peer, 1002, next.reason.slice(0, 120));
+        return false;
+      }
+      return true;
     });
-    for (const bytes of result.writes) await peer.send(bytes);
-    for (const event of result.events ?? []) await this.publish(peer, event);
-    if (result.close) {
-      await peer.close(1002, result.reason.slice(0, 120));
-      return false;
-    }
-    return true;
+  }
+
+  enqueuePeerSend(peer, bytes) {
+    const previous = this.outboundTails.get(peer.socket) ?? Promise.resolve();
+    const next = previous.then(() => peer.send(bytes));
+    const settled = next.catch(() => {
+      try { peer.close(1011, "MCSR outbound stream failed"); } catch { /* already closed */ }
+    });
+    this.outboundTails.set(peer.socket, settled);
+  }
+
+  enqueuePeerClose(peer, code, reason) {
+    const previous = this.outboundTails.get(peer.socket) ?? Promise.resolve();
+    const settled = previous.then(() => peer.close(code, reason)).catch(() => {});
+    this.outboundTails.set(peer.socket, settled);
   }
 
   async publish(source, event) {
@@ -248,39 +279,66 @@ export class McsrRoom extends DurableObject {
       await this.scheduleKeepAliveAlarm();
       for (const other of peers) {
         if (other.socket === source.socket) continue;
-        await source.send(createJava1201PlayerInfoAddPacket(other.session.player));
-        await source.send(createJava1201NamedPlayerSpawnPacket(other.session.player));
+        this.enqueuePeerSend(source, playerInfoPacket(other.session.player, source.session.protocolVersion));
+        this.enqueuePeerSend(source, playerSpawnPacket(other.session.player, source.session.protocolVersion));
       }
       for (const peer of peers) {
         if (peer.socket === source.socket) continue;
-        await peer.send(createJava1201PlayerInfoAddPacket(event.player));
-        await peer.send(createJava1201NamedPlayerSpawnPacket(event.player));
+        this.enqueuePeerSend(peer, playerInfoPacket(event.player, peer.session.protocolVersion));
+        this.enqueuePeerSend(peer, playerSpawnPacket(event.player, peer.session.protocolVersion));
       }
       return;
     }
     if (event.type === "player-move") {
-      const packet = createJava1201EntityTeleportPacket(event.player);
-      for (const peer of peers) if (peer.socket !== source.socket) await peer.send(packet);
+      for (const peer of peers) if (peer.socket !== source.socket)
+        this.enqueuePeerSend(peer, translateForPeer(createJava1201EntityTeleportPacket(event.player), peer));
       return;
     }
     if (event.type === "block-change") {
-      const packet = createJava1201BlockChangePacket(event.x, event.y, event.z, event.stateId);
-      for (const peer of peers) if (peer.socket !== source.socket) await peer.send(packet);
+      for (const peer of peers) if (peer.socket !== source.socket)
+        this.enqueuePeerSend(peer, translateForPeer(createJava1201BlockChangePacket(event.x, event.y, event.z, event.stateId), peer));
+      return;
+    }
+    if (event.type === "entity-hurt" || event.type === "entity-shear") {
+      const entity = this.worldStore.entities?.find((item) => item.entityId === event.entityId);
+      const metadata = entity && createJava1201SheepMetadataPacket(entity);
+      if (metadata) for (const peer of peers) this.enqueuePeerSend(peer, translateForPeer(metadata, peer));
+      if (event.type === "entity-hurt") {
+        const status = createJava1201EntityStatusPacket(event.entityId, 2);
+        for (const peer of peers) this.enqueuePeerSend(peer, translateForPeer(status, peer));
+      }
+      return;
+    }
+    if (event.type === "entity-death") {
+      const packet = createJava1201EntityDestroyPacket(event.entityId);
+      for (const peer of peers) this.enqueuePeerSend(peer, translateForPeer(packet, peer));
+      return;
+    }
+    if (event.type === "entity-breed") {
+      const hearts = createJava1201EntityStatusPacket(event.entity.entityId, 18);
+      const spawn = createJava1201SheepSpawnPackets(event.entity);
+      for (const peer of peers) {
+        this.enqueuePeerSend(peer, translateForPeer(hearts, peer));
+        for (const packet of spawn) this.enqueuePeerSend(peer, translateForPeer(packet, peer));
+      }
     }
   }
 
   async leavePlayer(source) {
-    if (source.session.phase !== "play" || !source.session.player) return;
-    const remove = [
-      createJava1201PlayerRemovePacket(source.session.player.uuid),
-      createJava1201EntityDestroyPacket(source.session.player.entityId)
-    ];
-    for (const peer of this.getPeers()) {
-      if (peer.socket === source.socket || peer.session.phase !== "play") continue;
-      for (const packet of remove) {
-        try { await peer.send(packet); } catch { /* A peer can close during a broadcast. */ }
+    return this.runSerialized(() => {
+      if (source.socket?.deserializeAttachment) {
+        source.session = source.socket.deserializeAttachment() ?? source.session;
       }
-    }
+      if (source.session.phase !== "play" || !source.session.player) return;
+      for (const peer of this.getPeers()) {
+        if (peer.socket === source.socket || peer.session.phase !== "play") continue;
+        const remove = [
+          translateForPeer(createJava1201PlayerRemovePacket(source.session.player.uuid), peer),
+          translateForPeer(createJava1201EntityDestroyPacket(source.session.player.entityId), peer)
+        ];
+        for (const packet of remove) this.enqueuePeerSend(peer, packet);
+      }
+    });
   }
 
   async listPlayers() {
@@ -333,8 +391,8 @@ export class McsrRoom extends DurableObject {
       const target = this.getPeers().find((peer) => peer.session.phase === "play" &&
         peer.session.player?.username.toLowerCase() === username.toLowerCase());
       if (!target) return false;
-      await target.send(createJava1201DisconnectPacket(reason));
-      await target.close(1000, "operator kick");
+      this.enqueuePeerSend(target, translateForPeer(createJava1201DisconnectPacket(reason), target));
+      this.enqueuePeerClose(target, 1000, "operator kick");
       return true;
     });
   }
@@ -356,6 +414,7 @@ export class McsrRoom extends DurableObject {
   }
 
   async alarm() {
+    return this.runSerialized(async () => {
     this.keepAliveAlarmScheduled = false;
     const peers = this.getPeers().filter((peer) => peer.session.phase === "play" && peer.session.player);
     for (const peer of peers) {
@@ -364,9 +423,10 @@ export class McsrRoom extends DurableObject {
       const issued = issueKeepAlive(peer.session, this.keepAliveSequence);
       peer.session = issued.session;
       if (peer.socket?.serializeAttachment) peer.socket.serializeAttachment(issued.session);
-      try { await peer.send(issued.packet); } catch { /* A peer can close during an alarm. */ }
+      this.enqueuePeerSend(peer, issued.packet);
     }
     if (peers.length > 0) await this.scheduleKeepAliveAlarm();
+    });
   }
 
   async webSocketClose(socket, code, reason) {
@@ -384,4 +444,16 @@ export class McsrRoom extends DurableObject {
     await this.webSocketClose(socket, 1011, "MCSR transport error");
     try { socket.close(1011, "MCSR transport error"); } catch { /* already closed */ }
   }
+}
+
+function translateForPeer(packet, peer) {
+  return peer.session.protocolVersion === 764 ? translateJava1201PacketTo764(packet) : packet;
+}
+
+function playerInfoPacket(player, protocolVersion) {
+  return protocolVersion === 764 ? createJava1202PlayerInfoAddPacket(player) : createJava1201PlayerInfoAddPacket(player);
+}
+
+function playerSpawnPacket(player, protocolVersion) {
+  return protocolVersion === 764 ? createJava1202NamedPlayerSpawnPacket(player) : createJava1201NamedPlayerSpawnPacket(player);
 }

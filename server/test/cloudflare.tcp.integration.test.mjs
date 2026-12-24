@@ -19,13 +19,13 @@ test("Wrangler native TCP and WebSocket clients share one Durable Object multipl
   try {
     await once(tcp, "connect");
     tcp.write(concat(makeHandshake(2), makeLoginStart("NativePlayer")));
-    for (let index = 0; index < 20; index++) await tcpReader.next();
+    for (let index = 0; index < 22; index++) await tcpReader.next();
 
     ws = await connectWebSocket(`ws://127.0.0.1:${process.env.MCSR_HTTP_PORT ?? "8788"}/ws/research`);
     const wsReader = createWebSocketFrameReader(ws);
     ws.send(makeHandshake(2));
     ws.send(makeLoginStart("WebSocketPlayer"));
-    for (let index = 0; index < 20; index++) await wsReader.next();
+    for (let index = 0; index < 22; index++) await wsReader.next();
 
     assert.equal(readPacketId(await tcpReader.next()), 0x3a, "native TCP player sees WebSocket player's player-list entry");
     assert.equal(readPacketId(await tcpReader.next()), 0x03, "native TCP player sees WebSocket player's entity");
@@ -99,7 +99,7 @@ test("Durable Object alarms send and validate keep-alives on native TCP and WebS
     const wsReader = createWebSocketFrameReader(ws);
     ws.send(makeHandshake(2));
     ws.send(makeLoginStart("AlarmWsPlayer"));
-    for (let index = 0; index < 20; index++) await wsReader.next();
+    for (let index = 0; index < 22; index++) await wsReader.next();
     await expectPacketId(tcp.reader, tcp.client, 0x3a, "TCP player-list entry");
     await expectPacketId(tcp.reader, tcp.client, 0x03, "TCP player entity");
     await expectPacketId(wsReader, ws, 0x3a, "WebSocket player-list entry");
@@ -179,7 +179,7 @@ async function connectLoggedIn(port, username) {
   await once(client, "connect");
   client.write(concat(makeHandshake(2), makeLoginStart(username)));
   const initialFrames = [];
-  for (let index = 0; index < 20; index++) initialFrames.push(await reader.next());
+  for (let index = 0; index < 22; index++) initialFrames.push(await reader.next());
   return { client, reader, initialFrames };
 }
 

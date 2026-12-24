@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import networkRegistryData from "../src/core/data/java-1.20.1-network-registries.json" with { type: "json" };
 import { advanceSession, advanceUdpDatagram, createSession, issueKeepAlive } from "../src/core/minecraft-status.mjs";
-import { deriveJava1201OfflineUuid } from "../src/core/java-1_20_1-world.mjs";
+import { createJava1201WorldEntities, deriveJava1201OfflineUuid } from "../src/core/java-1_20_1-world.mjs";
 
 test("derives the vanilla offline-mode UUID v3 for a player name", () => {
   const uuid = deriveJava1201OfflineUuid("Notch");
@@ -89,6 +89,102 @@ test("accepts Java 1.20.1 offline login and emits Play packets with nine flat-wo
   assert.ok(packetIds.includes(0x3c), "initial player position is present");
   assert.equal(packetIds.filter((id) => id === 0x24).length, 9);
   assert.equal(result.writes.every((packet) => packet.byteLength > 0), true);
+});
+
+test("spawns sheep and handles wheat breeding, shearing, and attacks", () => {
+  const entities = createJava1201WorldEntities();
+  const handshake = advanceSession(createSession(), makeLoginHandshake());
+  const login = advanceSession(handshake.session,
+    encodeFrame(concat(encodeVarInt(0), encodeString("EntityTester"))), { entities });
+  assert.equal(login.close, false);
+  const spawnIds = login.writes.filter((packet) => readPacketId(packet) === 0x01)
+    .map((packet) => decodeVarInt(readPacketBody(packet), 0).value);
+  assert.deepEqual(spawnIds, entities.map((entity) => entity.entityId));
+
+  let result = advanceSession(login.session, concatAll(setCreativeHotbarItem(814), interactWithEntity(entities[0].entityId)), { entities });
+  assert.equal(result.close, false);
+  assert.equal(entities[0].fed, true);
+  assert.deepEqual(result.events.map((event) => event.type), ["entity-change", "entity-feed"]);
+
+  result = advanceSession(result.session, interactWithEntity(entities[1].entityId), { entities });
+  assert.equal(result.close, false);
+  assert.equal(entities.length, 3);
+  assert.equal(entities[2].baby, true);
+  assert.ok(result.events.some((event) => event.type === "entity-breed"));
+
+  result = advanceSession(result.session,
+    concatAll(setCreativeHotbarItem(942), interactWithEntity(entities[0].entityId)), { entities });
+  assert.equal(result.close, false);
+  assert.equal(entities[0].sheared, true);
+  assert.ok(result.events.some((event) => event.type === "entity-shear"));
+
+  result = advanceSession(result.session, interactWithEntity(entities[0].entityId, 1), { entities });
+  assert.equal(result.close, false);
+  assert.equal(entities[0].health, 7, "one unarmed hit removes one health point");
+  assert.ok(result.events.some((event) => event.type === "entity-hurt"));
+  for (let hit = 0; hit < 7; hit++) {
+    result = advanceSession(result.session, interactWithEntity(entities[0].entityId, 1), { entities });
+  }
+  assert.equal(entities[0].alive, false);
+  assert.ok(result.events.some((event) => event.type === "entity-death"));
+});
+
+test("rejects malformed entity interaction data and ignores entities beyond interaction range", () => {
+  const entities = createJava1201WorldEntities();
+  const session = loggedInSession();
+  const far = { ...entities[0], x: 100 };
+  const ignored = advanceSession(session, interactWithEntity(far.entityId), { entities: [far] });
+  assert.equal(ignored.close, false);
+  assert.deepEqual(ignored.events, []);
+
+  const malformed = encodeFrame(concat(encodeVarInt(0x10), concatAll(
+    encodeVarInt(entities[0].entityId), encodeVarInt(2), encodeVarInt(0), Uint8Array.of(0)
+  )));
+  const invalid = advanceSession(session, malformed, { entities });
+  assert.equal(invalid.close, true);
+  assert.match(invalid.reason, /truncated entity interaction target point/);
+});
+
+test("routes Java 1.20.2 through login acknowledgement, configuration, and its own play packet IDs", () => {
+  const entities = createJava1201WorldEntities();
+  const handshake = encodeFrame(concatAll(
+    encodeVarInt(0), encodeVarInt(764), encodeString("mcsr.local"), Uint8Array.of(0x63, 0xdd), encodeVarInt(2)
+  ));
+  let result = advanceSession(createSession(), handshake);
+  result = advanceSession(result.session, make1202LoginStart("ModernTester"), { entities });
+  assert.equal(result.close, false);
+  assert.equal(result.session.phase, "configuration-start");
+  assert.equal(readPacketId(result.writes[0]), 2, "Login Success precedes the login acknowledgement");
+
+  result = advanceSession(result.session, encodeFrame(encodeVarInt(3)), { entities });
+  assert.equal(result.close, false);
+  assert.equal(result.session.phase, "configuration");
+  assert.deepEqual(result.writes.map(readPacketId), [0x05, 0x07, 0x02]);
+  assert.equal(readPacketBody(result.writes[0])[0], 10, "Registry Data carries an anonymous compound NBT root");
+
+  result = advanceSession(result.session, encodeFrame(encodeVarInt(2)), { entities, spawnYaw: -90, spawnPitch: 25 });
+  assert.equal(result.close, false);
+  assert.equal(result.session.phase, "play");
+  const packetIds = result.writes.map(readPacketId);
+  assert.ok(packetIds.includes(0x29), "protocol 764 Join Game packet is sent");
+  assert.equal(packetIds.filter((id) => id === 0x25).length, 9, "protocol 764 receives nine chunks");
+  const firstChunk = readPacketBody(result.writes.find((packet) => readPacketId(packet) === 0x25));
+  assert.equal(firstChunk[8], 10, "chunk heightmaps use a compound NBT root");
+  assert.equal(firstChunk[9], 12, "protocol 764 chunk heightmaps omit the root name");
+  assert.equal(readFirstChunkBiomeId(firstChunk), 39, "chunk sections refer to the plains registry entry announced during configuration");
+  const initialPosition = readPacketBody(result.writes.find((packet) => readPacketId(packet) === 0x3e));
+  const positionView = new DataView(initialPosition.buffer, initialPosition.byteOffset, initialPosition.byteLength);
+  assert.equal(positionView.getFloat32(24, false), -90, "Java 1.20.2 initial yaw is sent to the client");
+  assert.equal(positionView.getFloat32(28, false), 25, "Java 1.20.2 initial pitch is sent to the client");
+  assert.equal(packetIds.filter((id) => id === 0x01).length, 2, "protocol 764 receives both sheep entities");
+
+  result = advanceSession(result.session, encodeFrame(concatAll(
+    encodeVarInt(0x12), encodeVarInt(entities[0].entityId), encodeVarInt(1), Uint8Array.of(0)
+  )), { entities });
+  assert.equal(result.close, false);
+  assert.ok(result.events.some((event) => event.type === "entity-hurt"),
+    "protocol 764 entity interaction reaches the shared authoritative entity handler");
+  assert.equal(entities[0].health, 7);
 });
 
 test("encodes Java 1.20.1 Join Game, feature flags, and health fields with protocol string/VarInt types", () => {
@@ -415,11 +511,25 @@ function makeLoginHandshake() {
   ));
 }
 
+function make1202LoginStart(username) {
+  return encodeFrame(concatAll(encodeVarInt(0), encodeString(username), deriveJava1201OfflineUuid(username)));
+}
+
 function makeBlockDigPacket(x, y, z, status, sequence) {
   const position = new Uint8Array(8);
   new DataView(position.buffer).setBigInt64(0, packPosition(x, y, z), false);
   return encodeFrame(concat(encodeVarInt(0x1d), concatAll(
     encodeVarInt(status), position, Uint8Array.of(1), encodeVarInt(sequence)
+  )));
+}
+
+function setCreativeHotbarItem(itemId) {
+  return encodeFrame(concat(encodeVarInt(0x2b), concatAll(Uint8Array.of(0, 36, 1), encodeVarInt(itemId))));
+}
+
+function interactWithEntity(entityId, action = 0) {
+  return encodeFrame(concat(encodeVarInt(0x10), concatAll(
+    encodeVarInt(entityId), encodeVarInt(action), ...(action === 0 ? [encodeVarInt(0)] : []), Uint8Array.of(0)
   )));
 }
 
@@ -486,6 +596,25 @@ function readPacketBody(frame) {
   assert.equal(frameLength.value, frame.byteLength - frameLength.next);
   const packet = decodeVarInt(frame, frameLength.next);
   return frame.subarray(packet.next);
+}
+
+function readFirstChunkBiomeId(body) {
+  const cursor = { offset: 8 };
+  assert.equal(readNbtU8(body, cursor), 10, "chunk heightmaps start with a compound");
+  readNbtCompound(body, cursor);
+  const sectionLength = decodeVarInt(body, cursor.offset);
+  const sectionEnd = sectionLength.next + sectionLength.value;
+  assert.ok(sectionEnd <= body.byteLength, "chunk section data is complete");
+  const section = body.subarray(sectionLength.next, sectionEnd);
+  const offset = { offset: 2 };
+  assert.equal(readNbtU8(section, offset), 0, "flat-world air block palette is single-valued");
+  const blockState = decodeVarInt(section, offset.offset);
+  offset.offset = blockState.next;
+  const blockWordCount = decodeVarInt(section, offset.offset);
+  offset.offset = blockWordCount.next + blockWordCount.value * 8;
+  assert.equal(readNbtU8(section, offset), 0, "biome palette is single-valued");
+  const biomeId = decodeVarInt(section, offset.offset);
+  return biomeId.value;
 }
 
 function readProtocolString(bytes, offset) {

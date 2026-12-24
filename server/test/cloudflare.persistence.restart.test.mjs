@@ -13,7 +13,7 @@ import { createJava1201ChunkPacket, encodeJava1201Position } from "../src/core/j
 
 const serverRoot = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 
-test("gameplay block edits survive a process replacement and load into the next player's chunk", async () => {
+test("block edits and animal breeding survive a process replacement", async () => {
   const httpPort = await freeTcpPort();
   const tcpPort = await freeTcpPort();
   const udpPort = await freeUdpPort();
@@ -42,6 +42,7 @@ test("gameplay block edits survive a process replacement and load into the next 
     try {
       const after = await saveWorld(httpPort, token);
       assert.equal(after.savedBlockOverrides, 1);
+      assert.deepEqual(player.entityPackets, [0x1c, 0x01, 0x52], "breeding is broadcast as heart, spawn, and baby metadata packets");
     } finally {
       const closed = once(player.client, "close").catch(() => {});
       player.client.destroy();
@@ -56,6 +57,10 @@ test("gameplay block edits survive a process replacement and load into the next 
       const expected = createJava1201ChunkPacket(0, 0, { "2,64,0": 1 });
       assert.deepEqual(Buffer.from(centerChunk), Buffer.from(expected.subarray(readVarInt(expected, 0).next)),
         "new play sessions see the committed block after the Durable Object is reconstructed");
+      const restoredEntityIds = restored.initialFrames.filter((frame) => readPacketId(frame) === 0x01)
+        .map((frame) => readVarInt(frame, 1).value);
+      assert.deepEqual(restoredEntityIds, [0x7fff0001, 0x7fff0002, 0x7fff0003],
+        "the bred lamb is restored in the next player's initial world state");
     } finally {
       restored.client.destroy();
     }
@@ -125,12 +130,18 @@ async function connectAndPlace(port) {
   const reader = createFrameReader(client);
   await once(client, "connect");
   client.write(concat(makeHandshake(), makeLoginStart("BeforeRestart")));
-  for (let index = 0; index < 20; index++) await reader.next();
+  for (let index = 0; index < 22; index++) await reader.next();
   client.write(makeCreativeSlotPacket(36, 1));
   client.write(makeBlockPlacePacket(1, 64, 0, 5, 1));
   assert.equal(readPacketId(await reader.next()), 0x06, "block sequence is acknowledged after the storage transaction");
   assert.equal(readPacketId(await reader.next()), 0x0a, "placed state is sent to the player");
-  return { client, reader };
+  client.write(makeCreativeSlotPacket(36, 814));
+  client.write(makeUseEntityPacket(0x7fff0001));
+  client.write(makeCreativeSlotPacket(36, 814));
+  client.write(makeUseEntityPacket(0x7fff0002));
+  const entityPackets = [];
+  for (let index = 0; index < 3; index++) entityPackets.push(readPacketId(await reader.next()));
+  return { client, reader, entityPackets };
 }
 
 async function connectLoggedIn(port, username) {
@@ -139,7 +150,12 @@ async function connectLoggedIn(port, username) {
   await once(client, "connect");
   client.write(concat(makeHandshake(), makeLoginStart(username)));
   const initialFrames = [];
-  for (let index = 0; index < 20; index++) initialFrames.push(await reader.next());
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === 0x3c) break;
+  }
+  assert.equal(readPacketId(initialFrames.at(-1)), 0x3c, "login stream reaches initial player position");
   return { client, initialFrames };
 }
 
@@ -172,6 +188,9 @@ function makeHandshake() {
 function makeLoginStart(username) { return encodeFrame(concat(encodeVarInt(0), encodeString(username))); }
 function makeCreativeSlotPacket(slot, itemId) {
   return encodeFrame(concat(encodeVarInt(0x2b), Uint8Array.of(0, slot, 1), encodeVarInt(itemId)));
+}
+function makeUseEntityPacket(entityId) {
+  return encodeFrame(concat(encodeVarInt(0x10), encodeVarInt(entityId), encodeVarInt(0), encodeVarInt(0), Uint8Array.of(0)));
 }
 function makeBlockPlacePacket(x, y, z, face, sequence) {
   const position = new Uint8Array(8);

@@ -7,6 +7,7 @@ import { once } from "node:events";
 import { createTcpServer } from "../src/local/tcp-server.mjs";
 import { createUdpServer } from "../src/local/udp-server.mjs";
 import { protocolRegistry } from "../src/core/protocol-registry.mjs";
+import { deriveJava1201OfflineUuid } from "../src/core/java-1_20_1-world.mjs";
 
 const javaReleaseData = JSON.parse(readFileSync(new URL("../src/core/data/java-release-protocols.json", import.meta.url)));
 const bedrockProtocolData = JSON.parse(readFileSync(new URL("../src/core/data/bedrock-protocol-milestones.json", import.meta.url)));
@@ -49,8 +50,11 @@ test("native TCP status exchange accepts handshakes from every Java release in t
         assert.equal(statusPacket.value, 0, `${release.version} status packet id`);
         const jsonLength = decodeVarInt(statusFrame, statusPacket.next);
         const status = JSON.parse(new TextDecoder().decode(statusFrame.subarray(jsonLength.next)));
-        assert.equal(status.version.protocol, 763, `${release.version} sees the server's actual wire protocol`);
-        assert.equal(status.version.name, "1.20.1", `${release.version} sees the server release name`);
+        const adapter = protocolRegistry.resolve("java", release.protocol);
+        const expectedProtocol = adapter ? release.protocol : 763;
+        assert.equal(status.version.protocol, expectedProtocol, `${release.version} sees a compatible status version`);
+        const expectedVersionName = adapter ? adapter.gameVersion : "1.20.1";
+        assert.equal(status.version.name, expectedVersionName, `${release.version} sees a compatible status name`);
 
         const pingFrame = await pingPromise;
         assert.deepEqual(Buffer.from(pingFrame), Buffer.from(concat(Uint8Array.of(1), nonce)), `${release.version} ping echo`);
@@ -83,7 +87,7 @@ test("native TCP login plays the complete registered Java protocol across its re
       const first = await reader.next();
       assert.equal(decodeVarInt(first, 0).value, 2, `${release.version} receives Login Success`);
       const packetIds = [decodeVarInt(first, 0).value];
-      for (let index = 0; index < 19; index++) packetIds.push(decodeVarInt(await reader.next(), 0).value);
+      for (let index = 0; index < 21; index++) packetIds.push(decodeVarInt(await reader.next(), 0).value);
       assert.ok(packetIds.includes(0x28), `${release.version} receives Join Game`);
       assert.ok(packetIds.includes(0x3c), `${release.version} receives initial position`);
       assert.equal(packetIds.filter((id) => id === 0x24).length, 9, `${release.version} receives nine chunks`);
@@ -98,13 +102,12 @@ test("native TCP login plays the complete registered Java protocol across its re
 test("native TCP fails closed for every catalogued Java protocol without a play adapter", async () => {
   const protocols = [...new Set(javaReleaseData.protocols.map((release) => release.protocol))];
   assert.equal(protocols.length, 66);
-  assert.ok(protocolRegistry.resolve("java", 763)?.capabilities.play);
+  assert.ok(protocolRegistry.resolve("java", 763));
 
   const server = createTcpServer({ host: "127.0.0.1", port: 0 });
   await once(server, "listening");
   try {
-    for (const protocol of protocols.filter((value) => value !== 763)) {
-      assert.equal(protocolRegistry.resolve("java", protocol), null, `protocol ${protocol} is not advertised as playable`);
+    for (const protocol of protocols.filter((value) => !protocolRegistry.resolve("java", value))) {
       const client = createConnection({ host: "127.0.0.1", port: server.address().port });
       try {
         await once(client, "connect");
@@ -116,6 +119,35 @@ test("native TCP fails closed for every catalogued Java protocol without a play 
       }
     }
   } finally {
+    server.close();
+    await once(server, "close");
+  }
+});
+
+test("native TCP completes the Java 1.20.2 configuration exchange before entering play", async () => {
+  const server = createTcpServer({ host: "127.0.0.1", port: 0 });
+  await once(server, "listening");
+  const client = createConnection({ host: "127.0.0.1", port: server.address().port });
+  const reader = createFrameReader(client);
+  try {
+    await once(client, "connect");
+    client.write(concatAll(makeHandshake(764, 2), encodeFrame(concatAll(
+      Uint8Array.of(0), encodeString("ModernTcpTest"), deriveJava1201OfflineUuid("ModernTcpTest")
+    ))));
+    assert.equal(decodeVarInt(await reader.next(), 0).value, 2, "protocol 764 receives Login Success");
+    client.write(encodeFrame(Uint8Array.of(3)));
+    assert.deepEqual([decodeVarInt(await reader.next(), 0).value, decodeVarInt(await reader.next(), 0).value,
+      decodeVarInt(await reader.next(), 0).value], [5, 7, 2], "server sends Registry Data, feature flags, then finish");
+    client.write(encodeFrame(Uint8Array.of(2)));
+    const packetIds = [];
+    for (let index = 0; index < 22; index++) packetIds.push(decodeVarInt(await reader.next(), 0).value);
+    assert.ok(packetIds.includes(0x29));
+    assert.equal(packetIds.filter((id) => id === 0x25).length, 9);
+    assert.ok(packetIds.includes(0x0d), "initial chunks start with a protocol 764 batch");
+    assert.ok(packetIds.includes(0x0c), "initial chunks finish with a protocol 764 batch");
+    assert.ok(packetIds.includes(0x3e));
+  } finally {
+    client.destroy();
     server.close();
     await once(server, "close");
   }

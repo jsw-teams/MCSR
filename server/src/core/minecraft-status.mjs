@@ -3,9 +3,11 @@ import {
   createJava1201BlockChangePacket,
   createJava1201ChunkWindow,
   createJava1201LoginPackets,
+  createJava1202ConfigurationPackets,
   decodeJava1201Position,
   encodeJava1201Position,
-  java1201BlockStateForItem
+  java1201BlockStateForItem,
+  translateJava1201PacketTo764
 } from "./java-1_20_1-world.mjs";
 
 const MAX_FRAME_BYTES = 8 * 1024;
@@ -35,7 +37,7 @@ export function issueKeepAlive(previous, id) {
   const payload = new Uint8Array(8);
   new DataView(payload.buffer).setBigInt64(0, id, false);
   session.pendingKeepAliveId = id.toString();
-  return { session, packet: encodePacket(0x23, payload) };
+  return { session, packet: encodePacket(session.protocolVersion === 764 ? 0x24 : 0x23, payload) };
 }
 
 export function advanceSession(previous, chunk, options = {}) {
@@ -76,9 +78,6 @@ export function advanceSession(previous, chunk, options = {}) {
               options.onlinePlayers >= options.maxPlayers) return closeResult(next, "server is full");
           const adapter = protocolRegistry.resolve("java", handshake.protocolVersion);
           if (!adapter) return closeResult(next, `unsupported Java protocol ${handshake.protocolVersion}`);
-          if (!adapter.capabilities.login) {
-            return closeResult(next, `login is not implemented for Java ${adapter.gameVersion}`);
-          }
           next.phase = "login";
         } else {
           throw new Error("unsupported handshake intent");
@@ -89,7 +88,11 @@ export function advanceSession(previous, chunk, options = {}) {
       if (next.phase === "status") {
         if (packet.value === 0) {
           if (body.byteLength !== 0) throw new Error("status request must be empty");
-          const status = makeStatus(options);
+          const adapter = protocolRegistry.resolve("java", next.protocolVersion);
+          const statusOptions = adapter
+            ? { ...options, protocol: adapter.protocolVersion, versionName: adapter.gameVersion }
+            : options;
+          const status = makeStatus(statusOptions);
           output.push(encodePacket(0, encodeString(JSON.stringify(status))));
         } else if (packet.value === 1) {
           if (body.byteLength !== 8) throw new Error("ping payload must contain 8 bytes");
@@ -102,7 +105,7 @@ export function advanceSession(previous, chunk, options = {}) {
 
       if (next.phase === "login") {
         if (packet.value !== 0) throw new Error("expected login start packet");
-        const login = readLoginStart(body);
+        const login = readLoginStart(body, next.protocolVersion);
         if (Array.isArray(options.onlineNames) && options.onlineNames.some((name) =>
           typeof name === "string" && name.toLowerCase() === login.username.toLowerCase())) {
           return closeResult(next, "username is already online");
@@ -110,20 +113,66 @@ export function advanceSession(previous, chunk, options = {}) {
         if (Array.isArray(options.bannedPlayers) && options.bannedPlayers.includes(login.username.toLowerCase())) {
           return closeResult(next, "this player is banned from the server");
         }
-        const joined = createJava1201LoginPackets(login.username, {
+        if (next.protocolVersion === 764) {
+          next.loginUsername = login.username;
+          const identity = createJava1201LoginPackets(login.username);
+          output.push(encodePacket(2, encodeLoginSuccess(identity.uuid, login.username)));
+          next.phase = "configuration-start";
+        } else {
+          const joined = createJava1201LoginPackets(login.username, {
+            entityId: next.entityId,
+            worldBlocks: options.worldBlocks,
+            entities: options.entities,
+            spawnYaw: options.spawnYaw,
+            spawnPitch: options.spawnPitch
+          });
+          next.player = joined.player;
+          next.phase = "play";
+          output.push(encodePacket(2, encodeLoginSuccess(joined.uuid, login.username)));
+          output.push(...joined.packets);
+          events.push({ type: "player-join", player: { ...joined.player, loadedChunks: undefined, worldBlocks: undefined, hotbar: undefined } });
+        }
+        continue;
+      }
+
+      if (next.phase === "configuration-start") {
+        if (next.protocolVersion !== 764 || packet.value !== 3 || body.byteLength !== 0) {
+          throw new Error("expected Java 1.20.2 login acknowledgement");
+        }
+        output.push(...createJava1202ConfigurationPackets());
+        next.phase = "configuration";
+        continue;
+      }
+
+      if (next.phase === "configuration") {
+        if (next.protocolVersion !== 764) throw new Error("invalid protocol configuration state");
+        if (packet.value === 0 || packet.value === 1 || packet.value === 3 || packet.value === 4 || packet.value === 5) continue;
+        if (packet.value !== 2 || body.byteLength !== 0) throw new Error("expected finish configuration acknowledgement");
+        const joined = createJava1201LoginPackets(next.loginUsername, {
           entityId: next.entityId,
-          worldBlocks: options.worldBlocks
+          worldBlocks: options.worldBlocks,
+          entities: options.entities,
+          spawnYaw: options.spawnYaw,
+          spawnPitch: options.spawnPitch,
+          protocolVersion: 764
         });
         next.player = joined.player;
         next.phase = "play";
-        output.push(encodePacket(2, encodeLoginSuccess(joined.uuid, login.username)));
         output.push(...joined.packets);
         events.push({ type: "player-join", player: { ...joined.player, loadedChunks: undefined, worldBlocks: undefined, hotbar: undefined } });
         continue;
       }
 
       if (next.phase === "play") {
-        output.push(...advancePlayPacket(next, packet.value, body, events, options));
+        const packetId = next.protocolVersion === 764 ? map764ServerboundPacket(packet.value) : packet.value;
+        // The opt-in local acceptance harness records packet numbers only (never
+        // packet bodies) so a failed interaction can be distinguished from a
+        // client-input/focus problem without logging player message contents.
+        if (options.traceProtocolPackets === true) {
+          events.push({ type: "protocol-trace", packetId, username: next.player?.username });
+        }
+        const writes = advancePlayPacket(next, packetId, body, events, options);
+        output.push(...(next.protocolVersion === 764 ? writes.map(translateJava1201PacketTo764) : writes));
         continue;
       }
 
@@ -185,7 +234,8 @@ export function advanceUdpDatagram(datagram, options = {}) {
 
 function normalizeSession(session) {
   if (!session || typeof session !== "object") return createSession();
-  const phase = ["handshake", "status", "login", "play"].includes(session.phase) ? session.phase : "handshake";
+  const phase = ["handshake", "status", "login", "configuration-start", "configuration", "play"].includes(session.phase)
+    ? session.phase : "handshake";
   const pendingB64 = typeof session.pendingB64 === "string" ? session.pendingB64 : "";
   const protocolVersion = Number.isInteger(session.protocolVersion) ? session.protocolVersion : null;
   const config = session.config && typeof session.config === "object" ? session.config : {};
@@ -193,11 +243,20 @@ function normalizeSession(session) {
     phase,
     pendingB64,
     protocolVersion,
+    loginUsername: typeof session.loginUsername === "string" ? session.loginUsername : null,
     pendingKeepAliveId: typeof session.pendingKeepAliveId === "string" ? session.pendingKeepAliveId : null,
     entityId: Number.isInteger(session.entityId) ? Math.max(1, session.entityId & 0x7fffffff) : 1,
     config: { maintenance: config.maintenance === true, motd: normalizeMotd(config.motd) },
     player: normalizePlayer(session.player)
   };
+}
+
+function map764ServerboundPacket(packetId) {
+  const ids = new Map([
+    [0x08, 0x07], [0x09, 0x08], [0x12, 0x10], [0x14, 0x12], [0x16, 0x14], [0x17, 0x15],
+    [0x18, 0x16], [0x19, 0x17], [0x20, 0x1d], [0x2b, 0x28], [0x2e, 0x2b], [0x34, 0x31]
+  ]);
+  return ids.get(packetId) ?? packetId;
 }
 
 function normalizePlayer(player) {
@@ -218,12 +277,14 @@ function normalizePlayer(player) {
   };
 }
 
-function readLoginStart(bytes) {
+function readLoginStart(bytes, protocolVersion) {
   const username = readString(bytes, 0, 16);
   if (!/^[A-Za-z0-9_]{1,16}$/.test(username.value)) throw new Error("invalid offline username");
   const remaining = bytes.byteLength - username.next;
-  if (remaining !== 0 && !(remaining === 1 && bytes[username.next] === 0) &&
-      !(remaining === 17 && bytes[username.next] === 1)) {
+  const validUuid = protocolVersion === 764 ? remaining === 16 :
+    remaining === 0 || (remaining === 1 && bytes[username.next] === 0) ||
+      (remaining === 17 && bytes[username.next] === 1);
+  if (!validUuid) {
     throw new Error("invalid login start UUID field");
   }
   return { username: username.value };
@@ -283,6 +344,7 @@ function advancePlayPacket(session, packetId, body, events, options) {
     player.pitch = view.getFloat32(4, false);
     return [];
   }
+  if (packetId === 0x10) return handleEntityInteraction(player, body, events, options.entities);
   if (packetId === 0x17) {
     if (body.byteLength !== 1) throw new Error("invalid player ground-state packet");
     return [];
@@ -291,6 +353,85 @@ function advancePlayPacket(session, packetId, body, events, options) {
   if (packetId === 0x31) return handleBlockPlace(player, body, events);
   if (packetId === 0x05) return []; // signed chat is not enabled in this research runtime
   return [];
+}
+
+function handleEntityInteraction(player, body, events, entities) {
+  const target = readVarInt(body, 0);
+  if (target === null) throw new Error("truncated entity interaction target");
+  const action = readVarInt(body, target.next);
+  if (action === null || action.value < 0 || action.value > 2) throw new Error("invalid entity interaction action");
+  let cursor = action.next;
+  let hand = -1;
+  if (action.value === 0 || action.value === 2) {
+    const handValue = readVarInt(body, cursor);
+    if (handValue === null || (handValue.value !== 0 && handValue.value !== 1)) throw new Error("invalid entity interaction hand");
+    hand = handValue.value;
+    cursor = handValue.next;
+    if (action.value === 2) {
+      if (cursor + 12 > body.byteLength) throw new Error("truncated entity interaction target point");
+      cursor += 12;
+    }
+  }
+  if (cursor + 1 !== body.byteLength || body[cursor] > 1) throw new Error("invalid entity interaction sneaking flag");
+  const entity = Array.isArray(entities) ? entities.find((item) => item.entityId === target.value && item.alive !== false) : null;
+  if (!entity || distanceSquaredToEntity(player, entity) > 36) return [];
+
+  if (action.value === 1) {
+    // An unarmed vanilla player starts with one point of attack damage. Keep
+    // each accepted attack incremental; killing an eight-health sheep in one
+    // packet made the client-facing interaction unlike Minecraft.
+    entity.health = Math.max(0, entity.health - 1);
+    entity.alive = entity.health > 0;
+    events.push({ type: "entity-change", entityId: entity.entityId });
+    events.push(entity.alive
+      ? { type: "entity-hurt", entityId: entity.entityId, health: entity.health }
+      : { type: "entity-death", entityId: entity.entityId });
+    return [];
+  }
+  if (action.value !== 0 || hand !== 0 || entity.type !== "sheep") return [];
+
+  const heldItem = player.hotbar[player.selectedHotbar] ?? 0;
+  if (heldItem === 814 && !entity.fed) {
+    entity.fed = true;
+    events.push({ type: "entity-change", entityId: entity.entityId });
+    events.push({ type: "entity-feed", entityId: entity.entityId, username: player.username });
+    const partner = entities.find((candidate) => candidate !== entity && candidate.type === "sheep" &&
+      candidate.alive !== false && candidate.fed === true && distanceSquared(entity, candidate) <= 64);
+    if (partner) {
+      partner.fed = false;
+      entity.fed = false;
+      const entityId = Math.max(0x7fff0002, ...entities.map((candidate) => candidate.entityId)) + 1;
+      const uuid = `8bf75f5f-1b02-4ab0-aaf9-${entityId.toString(16).padStart(12, "0")}`;
+      const baby = {
+        entityId, uuid, type: "sheep", x: (entity.x + partner.x) / 2, y: Math.max(entity.y, partner.y),
+        z: (entity.z + partner.z) / 2, health: 8, baby: true, sheared: false, fed: false, alive: true
+      };
+      entities.push(baby);
+      events.push({ type: "entity-change", entityId: partner.entityId });
+      events.push({ type: "entity-breed", entity: { ...baby } });
+    }
+    return [];
+  }
+  if (heldItem === 942 && !entity.sheared) {
+    entity.sheared = true;
+    events.push({ type: "entity-change", entityId: entity.entityId });
+    events.push({ type: "entity-shear", entityId: entity.entityId, username: player.username });
+  }
+  return [];
+}
+
+function distanceSquaredToEntity(player, entity) {
+  const dx = player.x - entity.x;
+  const dy = (player.y + 1.62) - (entity.y + 0.65);
+  const dz = player.z - entity.z;
+  return dx * dx + dy * dy + dz * dz;
+}
+
+function distanceSquared(left, right) {
+  const dx = left.x - right.x;
+  const dy = left.y - right.y;
+  const dz = left.z - right.z;
+  return dx * dx + dy * dy + dz * dz;
 }
 
 function updatePlayerChunks(player) {
@@ -317,7 +458,8 @@ function updatePlayerChunks(player) {
   const viewPosition = new Uint8Array(encodeVarInt(centerX).byteLength + encodeVarInt(centerZ).byteLength);
   viewPosition.set(encodeVarInt(centerX), 0);
   viewPosition.set(encodeVarInt(centerZ), encodeVarInt(centerX).byteLength);
-  const window = createJava1201ChunkWindow(centerX, centerZ, retained, player.worldBlocks);
+  const biomeId = player.protocolVersion === 764 ? 39 : 0;
+  const window = createJava1201ChunkWindow(centerX, centerZ, retained, player.worldBlocks, biomeId);
   player.loadedChunks = window.loadedKeys;
   return [encodePacket(0x4e, viewPosition), ...writes, ...window.writes];
 }

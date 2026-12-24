@@ -4,7 +4,7 @@ import { McsrAdminStore, handleAdminRequest } from "../src/platform/cloudflare/a
 
 const token = "mcsr-local-admin-test-token-0123456789";
 
-test("admin API requires a configured bearer token and reports protocol capabilities", async () => {
+test("admin API requires a configured bearer token and reports exact protocol adapters", async () => {
   const env = makeEnv();
   const unauthorized = await handleAdminRequest(new Request("https://mcsr.test/admin/v1/status"), env);
   assert.equal(unauthorized.status, 401);
@@ -12,10 +12,10 @@ test("admin API requires a configured bearer token and reports protocol capabili
   const response = await handleAdminRequest(adminRequest("/admin/v1/protocols"), env);
   assert.equal(response.status, 200);
   const result = await response.json();
-  assert.equal(result.adapters.length, 1);
+  assert.equal(result.adapters.length, 2);
   assert.equal(result.adapters[0].gameVersion, "1.20.1");
   assert.deepEqual(result.adapters[0].releaseVersions, ["1.20", "1.20.1"]);
-  assert.equal(result.adapters[0].capabilities.play, true);
+  assert.equal(result.adapters[1].gameVersion, "1.20.2");
 });
 
 test("admin commands persist maintenance/MOTD settings and an audit record", async () => {

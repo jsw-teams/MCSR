@@ -12,8 +12,7 @@ export class ProtocolRegistry {
       gameVersion: adapter.gameVersion,
       protocolVersion: adapter.protocolVersion,
       releaseVersions: Object.freeze([...(adapter.releaseVersions ?? [adapter.gameVersion])]),
-      transports: Object.freeze([...adapter.transports]),
-      capabilities: Object.freeze({ ...adapter.capabilities })
+      transports: Object.freeze([...adapter.transports])
     });
     this.#adapters.set(key, normalized);
     return normalized;
@@ -33,14 +32,19 @@ export class ProtocolRegistry {
 
 export const protocolRegistry = new ProtocolRegistry();
 
-// Java 1.20.1 currently has a native login, flat-world, movement and block-edit path.
 protocolRegistry.register({
   edition: "java",
   gameVersion: "1.20.1",
   protocolVersion: 763,
   releaseVersions: ["1.20", "1.20.1"],
   transports: ["tcp", "websocket"],
-  capabilities: { status: true, login: true, play: true }
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "1.20.2",
+  protocolVersion: 764,
+  releaseVersions: ["1.20.2"],
+  transports: ["tcp", "websocket"],
 });
 
 function validateAdapter(adapter) {
@@ -60,9 +64,6 @@ function validateAdapter(adapter) {
   if (!Array.isArray(adapter.transports) || adapter.transports.length === 0 ||
       adapter.transports.some((transport) => typeof transport !== "string" || transport.length === 0)) {
     throw new TypeError("at least one transport is required");
-  }
-  if (!adapter.capabilities || typeof adapter.capabilities !== "object" || Array.isArray(adapter.capabilities)) {
-    throw new TypeError("capabilities must be an object");
   }
 }
 
