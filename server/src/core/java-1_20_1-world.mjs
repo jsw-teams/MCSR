@@ -4,6 +4,9 @@ import networkRegistryData from "./data/java-1.20.1-network-registries.json" wit
 import blockStateIds763 from "./data/java-1.20.1-block-state-ids.json" with { type: "json" };
 import contentIds762 from "./data/java-1.19.4-content-ids.json" with { type: "json" };
 import blockStateIds762 from "./data/java-1.19.4-block-state-ids.json" with { type: "json" };
+import contentIds761 from "./data/java-1.19.3-content-ids.json" with { type: "json" };
+import blockStateIds761 from "./data/java-1.19.3-block-state-ids.json" with { type: "json" };
+import protocolIds761 from "./data/java-1.19.3-protocol-ids.json" with { type: "json" };
 import networkRegistryData764 from "./data/java-1.20.2-network-registries.json" with { type: "json" };
 import contentIds764 from "./data/java-1.20.2-content-ids.json" with { type: "json" };
 import blockStateIds764 from "./data/java-1.20.2-block-state-ids.json" with { type: "json" };
@@ -145,7 +148,7 @@ export function createJava1201LoginPackets(username, options = {}) {
   join.u8(0); // debug world
   join.u8(1); // flat world
   join.u8(0); // no death location
-  if (protocolVersion !== 762) join.varInt(0); // portal cooldown was added in protocol 763
+  if (protocolVersion >= 763) join.varInt(0); // portal cooldown was added in protocol 763
 
   const packets763 = [
     encodePacket(0x28, join.finish()),
@@ -345,7 +348,7 @@ function encodeChunkTail(chunkX, chunkZ, blockOverrides, biomeId = 0, protocolVe
   packet.varInt(chunkData.byteLength);
   packet.raw(chunkData);
   packet.varInt(0); // block entities
-  if (protocolVersion === 762) packet.u8(1); // trustEdges exists in protocol 762 chunk data
+  if (protocolVersion === 761 || protocolVersion === 762) packet.u8(1); // trustEdges exists in protocols 761 and 762 chunk data
   packet.varInt(1); packet.i64(SKY_MASK);
   packet.varInt(0); // block light mask
   packet.varInt(1); packet.i64(EMPTY_SKY_MASK);
@@ -489,6 +492,7 @@ export function java1201IsItem(itemId, itemName, protocolVersion = 763) {
 }
 
 function contentIdsForProtocol(protocolVersion) {
+  if (protocolVersion === 761) return contentIds761;
   if (protocolVersion === 762) return contentIds762;
   if (protocolVersion >= 779) return contentIds779;
   if (protocolVersion >= 778) return contentIds778;
@@ -510,6 +514,7 @@ function contentIdsForProtocol(protocolVersion) {
 }
 
 function blockStateIdsForProtocol(protocolVersion) {
+  if (protocolVersion === 761) return blockStateIds761;
   if (protocolVersion === 762) return blockStateIds762;
   if (protocolVersion >= 779) return blockStateIds779;
   if (protocolVersion >= 778) return blockStateIds778;
@@ -627,6 +632,19 @@ export function translateJava1201PacketTo762(frame) {
     return encodePacket(packetId, body.subarray(0, 8));
   }
   return frame;
+}
+
+export function translateJava1201PacketTo761(frame) {
+  const packetId = readEncodedPacketId(frame);
+  const payloadTranslated = packetId === 0x0a
+    ? translateCanonicalBlockChange(frame, frame, 761)
+    : translateJava1201PacketTo762(frame);
+  const translatedLength = readVarIntAt(payloadTranslated, 0);
+  const translatedId = readVarIntAt(payloadTranslated, translatedLength.next);
+  const translatedBody = payloadTranslated.subarray(translatedId.next);
+  const targetId = protocolIds761.clientboundFrom763[packetId];
+  if (targetId === undefined) throw new Error(`no Java protocol 761 outbound mapping for protocol 763 packet ${packetId}`);
+  return encodePacket(Number(targetId), translatedBody);
 }
 
 function removeTrailingPortalCooldown(body) {

@@ -15,6 +15,7 @@ import {
   java1201BiomeIdForProtocol,
   java1201BlockStateForItem,
   java1201IsItem,
+  translateJava1201PacketTo761,
   translateJava1201PacketTo762,
   translateJava1201PacketTo764,
   translateJava1201PacketTo765,
@@ -44,6 +45,9 @@ import {
 const javaReleaseData = JSON.parse(readFileSync(new URL("../src/core/data/java-release-protocols.json", import.meta.url)));
 const bedrockProtocolData = JSON.parse(readFileSync(new URL("../src/core/data/bedrock-protocol-milestones.json", import.meta.url)));
 const canonicalBlockStates = JSON.parse(readFileSync(new URL("../src/core/data/canonical-block-states.json", import.meta.url)));
+const contentIds761 = JSON.parse(readFileSync(new URL("../src/core/data/java-1.19.3-content-ids.json", import.meta.url)));
+const blockStateIds761 = JSON.parse(readFileSync(new URL("../src/core/data/java-1.19.3-block-state-ids.json", import.meta.url)));
+const protocolIds761 = JSON.parse(readFileSync(new URL("../src/core/data/java-1.19.3-protocol-ids.json", import.meta.url)));
 const contentIds762 = JSON.parse(readFileSync(new URL("../src/core/data/java-1.19.4-content-ids.json", import.meta.url)));
 const blockStateIds762 = JSON.parse(readFileSync(new URL("../src/core/data/java-1.19.4-block-state-ids.json", import.meta.url)));
 const protocolIds762 = JSON.parse(readFileSync(new URL("../src/core/data/java-1.19.4-protocol-ids.json", import.meta.url)));
@@ -235,6 +239,95 @@ test("native TCP completes the Java 1.20.2 configuration exchange before enterin
   }
 });
 
+test("native TCP completes Java 1.19.3 protocol 761 login, chunks, block placement, and mixed-version entity interaction", async () => {
+  const release = javaReleaseData.protocols.find((item) => item.version === "1.19.3");
+  assert.equal(release?.protocol, 761);
+  assert.equal(protocolRegistry.resolve("java", 761).gameVersion, "1.19.3");
+  assert.equal(Object.keys(protocolIds761.clientboundFrom763).length, 107);
+  assert.equal(Object.keys(protocolIds761.serverboundTo763).length, 51);
+  const nativeClientbound = (sourceId) => Number(protocolIds761.clientboundFrom763[sourceId]);
+  const nativeServerbound = (sourceId) => {
+    const mapping = Object.entries(protocolIds761.serverboundTo763)
+      .find(([, targetId]) => Number(targetId) === sourceId);
+    assert.ok(mapping, `protocol 761 has a native serverbound mapping for protocol 763 packet ${sourceId}`);
+    return Number(mapping[0]);
+  };
+
+  const server = createTcpServer({ host: "127.0.0.1", port: 0 });
+  await once(server, "listening");
+  const client = createConnection({ host: "127.0.0.1", port: server.address().port });
+  const reader = createFrameReader(client);
+  let modernClient;
+  try {
+    await once(client, "connect");
+    const username = "Java1193Client";
+    client.write(concatAll(makeHandshake(761, 2), encodeFrame(concatAll(
+      Uint8Array.of(0), encodeString(username)
+    ))));
+    const initialFrames = [];
+    while (initialFrames.length < 40) {
+      const frame = await reader.next();
+      initialFrames.push(frame);
+      if (decodeVarInt(frame, 0).value === nativeClientbound(0x3c)) break;
+    }
+    const initialIds = initialFrames.map((frame) => decodeVarInt(frame, 0).value);
+    assert.equal(initialIds[0], 2, "protocol 761 enters Play directly after Login Success");
+    assert.ok(initialIds.includes(nativeClientbound(0x28)), "protocol 761 receives Join Game");
+    assert.equal(initialIds.filter((id) => id === nativeClientbound(0x24)).length, 9,
+      "protocol 761 receives all nine native chunk packets");
+    const firstChunk = initialFrames.find((frame) => decodeVarInt(frame, 0).value === nativeClientbound(0x24));
+    assert.equal(readProtocol762ChunkTrustEdges(firstChunk, nativeClientbound(0x24)), true,
+      "protocol 761 chunk data contains trustEdges after block entities");
+
+    modernClient = createConnection({ host: "127.0.0.1", port: server.address().port });
+    const modernReader = createFrameReader(modernClient);
+    await once(modernClient, "connect");
+    const modernName = "Java1201For1193";
+    modernClient.write(concatAll(makeHandshake(763, 2), encodeFrame(concatAll(
+      Uint8Array.of(0), encodeString(modernName)
+    ))));
+    let modernPositionSeen = false;
+    for (let index = 0; index < 40 && !modernPositionSeen; index++) {
+      modernPositionSeen = decodeVarInt(await modernReader.next(), 0).value === 0x3c;
+    }
+    assert.equal(modernPositionSeen, true, "protocol 763 joins the same live multiplayer room");
+    assert.deepEqual([decodeVarInt(await reader.next(), 0).value, decodeVarInt(await reader.next(), 0).value],
+      [nativeClientbound(0x3a), nativeClientbound(0x03)], "protocol 761 sees the newer peer's player and entity spawn");
+    assert.deepEqual([decodeVarInt(await modernReader.next(), 0).value, decodeVarInt(await modernReader.next(), 0).value],
+      [0x3a, 0x03], "protocol 763 sees the protocol 761 peer's player and entity spawn");
+
+    const itemId = contentIds761.items.acacia_button;
+    const nativeStateId = contentIds761.itemBlockStates[itemId];
+    const canonicalStateId = blockStateIds761.toCanonical[nativeStateId];
+    client.write(concatAll(
+      makeProtocol761CreativeSlotPacket(nativeServerbound(0x2b), 36, itemId),
+      makeProtocol761BlockPlacePacket(nativeServerbound(0x31), 0, 64, 0, 1, 31)
+    ));
+    assert.equal(decodeVarInt(await reader.next(), 0).value, nativeClientbound(0x06),
+      "protocol 761 receives its block sequence acknowledgement");
+    const change = await reader.next();
+    assert.equal(decodeVarInt(change, 0).value, nativeClientbound(0x0a), "protocol 761 receives native block update");
+    assert.equal(readBlockChangeState(change, nativeClientbound(0x0a)), nativeStateId,
+      "protocol 761 receives its official state ID");
+    const modernChange = await modernReader.next();
+    assert.equal(decodeVarInt(modernChange, 0).value, 0x0a, "protocol 763 receives the shared block update");
+    assert.equal(readBlockChangeState(modernChange), 8716, "protocol 763 receives its native acacia-button state ID");
+    assert.equal(server.worldBlocks["0,65,0"], canonicalStateId, "both clients share the canonical world state");
+
+    client.write(makeProtocol761EntityAttackPacket(nativeServerbound(0x10), server.worldEntities[0].entityId));
+    assert.deepEqual([decodeVarInt(await reader.next(), 0).value, decodeVarInt(await reader.next(), 0).value],
+      [nativeClientbound(0x52), nativeClientbound(0x1c)], "protocol 761 receives sheep metadata and hurt event");
+    assert.deepEqual([decodeVarInt(await modernReader.next(), 0).value, decodeVarInt(await modernReader.next(), 0).value],
+      [0x52, 0x1c], "protocol 763 receives the same entity interaction");
+    assert.equal(server.worldEntities[0].health, 7);
+  } finally {
+    client.destroy();
+    modernClient?.destroy();
+    server.close();
+    await once(server, "close");
+  }
+});
+
 test("native TCP completes Java 1.19.4 protocol 762 login, legacy chunks, and native block placement", async () => {
   const release = javaReleaseData.protocols.find((item) => item.version === "1.19.4");
   assert.equal(release?.protocol, 762);
@@ -378,6 +471,40 @@ test("protocol 762 packet IDs match 763 while its changed Play payload fields ar
     encodeVarInt(0x31), coordinates, Uint8Array.of(1)
   )));
   assert.deepEqual(packetBody(sign), coordinates, "protocol 762 Open Sign omits the front-text flag");
+});
+
+test("protocol 761 packet IDs and legacy Play payloads translate from the shared 763 representation", () => {
+  assert.equal(Object.keys(protocolIds761.clientboundFrom763).length, 107);
+  assert.equal(Object.keys(protocolIds761.serverboundTo763).length, 51);
+  assert.equal(protocolIds761.clientboundFrom763[0x24], 0x20, "protocol 761 has its native map-chunk ID");
+  assert.equal(protocolIds761.clientboundFrom763[0x0a], 0x09, "protocol 761 has its native block-change ID");
+  assert.equal(protocolIds761.serverboundTo763[0x0f], 0x10, "protocol 761 entity interactions map by packet name");
+
+  const lightBody = concatAll(encodeVarInt(3), encodeVarInt(-2), Uint8Array.of(0x41, 0x42));
+  const light = translateJava1201PacketTo761(encodeFrame(concat(encodeVarInt(0x27), lightBody)));
+  assert.equal(readFramedPacketId(light), protocolIds761.clientboundFrom763[0x27]);
+  assert.deepEqual(packetBody(light), concatAll(encodeVarInt(3), encodeVarInt(-2), Uint8Array.of(1, 0x41, 0x42)),
+    "protocol 761 Update Light carries its trustEdges byte");
+
+  const respawnBody = Uint8Array.of(0x11, 0x22, 0);
+  const respawn = translateJava1201PacketTo761(encodeFrame(concat(encodeVarInt(0x41), respawnBody)));
+  assert.equal(readFramedPacketId(respawn), protocolIds761.clientboundFrom763[0x41]);
+  assert.deepEqual(packetBody(respawn), respawnBody.subarray(0, 2), "protocol 761 Respawn omits portal cooldown");
+
+  const coordinates = Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8);
+  const records = Uint8Array.of(0x31, 0x32);
+  const multiBlock = translateJava1201PacketTo761(encodeFrame(concatAll(
+    encodeVarInt(0x43), coordinates, records
+  )));
+  assert.equal(readFramedPacketId(multiBlock), protocolIds761.clientboundFrom763[0x43]);
+  assert.deepEqual(packetBody(multiBlock), concatAll(coordinates, Uint8Array.of(0), records),
+    "protocol 761 Multi Block Change carries suppressLightUpdates");
+
+  const sign = translateJava1201PacketTo761(encodeFrame(concatAll(
+    encodeVarInt(0x31), coordinates, Uint8Array.of(1)
+  )));
+  assert.equal(readFramedPacketId(sign), protocolIds761.clientboundFrom763[0x31]);
+  assert.deepEqual(packetBody(sign), coordinates, "protocol 761 Open Sign omits the front-text flag");
 });
 
 test("native TCP completes Java 1.20.5 and 1.20.6 protocol 766 gameplay interactions", async () => {
@@ -1052,6 +1179,7 @@ test("native TCP completes Java 1.21.11 protocol 774 configuration and gameplay"
 
 test("official block-state mappings round-trip nontrivial item states across every implemented Java protocol", () => {
   const releases = [
+    [761, "1.19.3"],
     [762, "1.19.4"],
     [764, "1.20.2"], [765, "1.20.4"], [766, "1.20.5"], [767, "1.21.1"],
     [768, "1.21.3"], [769, "1.21.4"], [770, "1.21.5"], [771, "1.21.6"],
@@ -1059,6 +1187,7 @@ test("official block-state mappings round-trip nontrivial item states across eve
     [776, "26.2"], [777, "26.3"], [778, "26.4"], [779, "26.4.1"]
   ];
   const translators = new Map([
+    [761, translateJava1201PacketTo761],
     [762, translateJava1201PacketTo762],
     [764, translateJava1201PacketTo764], [765, translateJava1201PacketTo765],
     [766, translateJava1201PacketTo766], [767, translateJava1201PacketTo767],
@@ -1444,25 +1573,37 @@ function makeRakNetPing() {
   return packet;
 }
 
-function makeProtocol762CreativeSlotPacket(slot, itemId) {
-  return encodeFrame(concatAll(encodeVarInt(0x2b), Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff, 1),
+function makeProtocol761CreativeSlotPacket(packetId, slot, itemId) {
+  return encodeFrame(concatAll(encodeVarInt(packetId), Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff, 1),
     encodeVarInt(itemId)));
 }
 
-function makeProtocol762BlockPlacePacket(x, y, z, face, sequence) {
+function makeProtocol761BlockPlacePacket(packetId, x, y, z, face, sequence) {
   const position = new Uint8Array(8);
   new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
-  return encodeFrame(concatAll(encodeVarInt(0x31), encodeVarInt(0), position, encodeVarInt(face),
+  return encodeFrame(concatAll(encodeVarInt(packetId), encodeVarInt(0), position, encodeVarInt(face),
     new Uint8Array(12), Uint8Array.of(0), encodeVarInt(sequence)));
 }
 
-function makeProtocol762EntityAttackPacket(entityId) {
-  return encodeFrame(concatAll(encodeVarInt(0x10), encodeVarInt(entityId), encodeVarInt(1), Uint8Array.of(0)));
+function makeProtocol761EntityAttackPacket(packetId, entityId) {
+  return encodeFrame(concatAll(encodeVarInt(packetId), encodeVarInt(entityId), encodeVarInt(1), Uint8Array.of(0)));
 }
 
-function readProtocol762ChunkTrustEdges(frame) {
+function makeProtocol762CreativeSlotPacket(slot, itemId) {
+  return makeProtocol761CreativeSlotPacket(0x2b, slot, itemId);
+}
+
+function makeProtocol762BlockPlacePacket(x, y, z, face, sequence) {
+  return makeProtocol761BlockPlacePacket(0x31, x, y, z, face, sequence);
+}
+
+function makeProtocol762EntityAttackPacket(entityId) {
+  return makeProtocol761EntityAttackPacket(0x10, entityId);
+}
+
+function readProtocol762ChunkTrustEdges(frame, expectedPacketId = 0x24) {
   const packetId = decodeVarInt(frame, 0);
-  assert.equal(packetId.value, 0x24);
+  assert.equal(packetId.value, expectedPacketId);
   const body = frame.subarray(packetId.next);
   let cursor = 8;
   assert.equal(body[cursor++], 10, "heightmaps use an NBT compound root");
@@ -1483,9 +1624,9 @@ function readProtocol762ChunkTrustEdges(frame) {
   return body[blockEntities.next] === 1;
 }
 
-function readBlockChangeState(frame) {
+function readBlockChangeState(frame, expectedPacketId = 0x0a) {
   const packetId = decodeVarInt(frame, 0);
-  assert.equal(packetId.value, 0x0a);
+  assert.equal(packetId.value, expectedPacketId);
   return decodeVarInt(frame, packetId.next + 8).value;
 }
 
@@ -1494,6 +1635,11 @@ function packetBody(frame) {
   assert.equal(frameLength.next + frameLength.value, frame.byteLength);
   const packetId = decodeVarInt(frame, frameLength.next);
   return frame.subarray(packetId.next);
+}
+
+function readFramedPacketId(frame) {
+  const frameLength = decodeVarInt(frame, 0);
+  return decodeVarInt(frame, frameLength.next).value;
 }
 
 function makeProtocol766BlockPlacePacket(x, y, z, face, sequence) {

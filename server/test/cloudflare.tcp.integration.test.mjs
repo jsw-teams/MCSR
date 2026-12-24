@@ -20,6 +20,9 @@ import blockStateIds775 from "../src/core/data/java-26.1.2-block-state-ids.json"
 import contentIds779 from "../src/core/data/java-26.4.1-content-ids.json" with { type: "json" };
 import blockStateIds779 from "../src/core/data/java-26.4.1-block-state-ids.json" with { type: "json" };
 import networkRegistryData779 from "../src/core/data/java-26.4.1-network-registries.json" with { type: "json" };
+import protocolIds761 from "../src/core/data/java-1.19.3-protocol-ids.json" with { type: "json" };
+import contentIds761 from "../src/core/data/java-1.19.3-content-ids.json" with { type: "json" };
+import blockStateIds761 from "../src/core/data/java-1.19.3-block-state-ids.json" with { type: "json" };
 import blockStateIds763 from "../src/core/data/java-1.20.1-block-state-ids.json" with { type: "json" };
 import contentIds762 from "../src/core/data/java-1.19.4-content-ids.json" with { type: "json" };
 import blockStateIds762 from "../src/core/data/java-1.19.4-block-state-ids.json" with { type: "json" };
@@ -181,6 +184,51 @@ test("Durable Object routes protocol 762 block placement and sheep attacks into 
     legacy.client.destroy();
   }
   await waitForPlayersAbsent(["DoJava1194", "DoJava1201For762"]);
+});
+
+test("Durable Object routes protocol 761 block placement and sheep attacks into the protocol 763 room", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For761");
+  const oldClient = await connectProtocol761(tcpPort, "DoJava1193");
+  try {
+    const oldItemId = contentIds761.items.acacia_button;
+    const oldNativeState = contentIds761.itemBlockStates[oldItemId];
+    const canonicalState = blockStateIds761.toCanonical[oldNativeState];
+    const expectedLegacyState = blockStateIds763.toProtocol[canonicalState];
+    const nativeServerbound = (protocol763Id) => {
+      const mapping = Object.entries(protocolIds761.serverboundTo763)
+        .find(([, targetId]) => Number(targetId) === protocol763Id);
+      assert.ok(mapping, `protocol 761 has an input mapping for protocol 763 packet ${protocol763Id}`);
+      return Number(mapping[0]);
+    };
+    const nativeClientbound = (protocol763Id) => Number(protocolIds761.clientboundFrom763[protocol763Id]);
+    oldClient.client.write(concat(
+      makeProtocol761CreativeSlotPacket(nativeServerbound(0x2b), 36, oldItemId),
+      makeProtocol761BlockPlacePacket(nativeServerbound(0x31), 4, 64, 0, 1, 51)
+    ));
+    await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x06),
+      "protocol 761 receives its native placement acknowledgement");
+    const oldBlock = await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x0a),
+      "protocol 761 receives its native block update");
+    assert.equal(readVarIntMaybe(oldBlock, readVarIntMaybe(oldBlock, 0).next + 8).value, oldNativeState);
+    const legacyBlock = await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the protocol 761 block update");
+    assert.equal(readVarIntMaybe(legacyBlock, readVarIntMaybe(legacyBlock, 0).next + 8).value, expectedLegacyState,
+      "Durable Object broadcasts the canonical block as the p763 native state");
+
+    oldClient.client.write(makeProtocol761EntityAttackPacket(nativeServerbound(0x10), 0x7fff0002));
+    await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x52),
+      "protocol 761 receives sheep metadata");
+    await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x1c),
+      "protocol 761 receives sheep hurt status");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x52, "protocol 763 receives the sheep metadata");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x1c, "protocol 763 receives the sheep hurt status");
+  } finally {
+    oldClient.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1193", "DoJava1201For761"]);
 });
 
 test("Durable Object routes protocol 766 block edits into the shared protocol 763 world", {
@@ -780,6 +828,28 @@ async function connectProtocol762(port, username) {
   return { client, reader, initialFrames };
 }
 
+async function connectProtocol761(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 761), makeLoginStart(username)));
+  const positionPacketId = Number(protocolIds761.clientboundFrom763[0x3c]);
+  const joinPacketId = Number(protocolIds761.clientboundFrom763[0x28]);
+  const chunkPacketId = Number(protocolIds761.clientboundFrom763[0x24]);
+  const initialFrames = [];
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error("initial Java 1.19.3 position packet was not received");
+  }
+  assert.ok(initialFrames.some((frame) => readPacketId(frame) === joinPacketId),
+    "protocol 761 receives Join Game");
+  assert.equal(initialFrames.filter((frame) => readPacketId(frame) === chunkPacketId).length, 9,
+    "protocol 761 receives nine chunks");
+  return { client, reader, initialFrames };
+}
+
 async function connectProtocol765(port, username) {
   const client = createConnection({ host: "127.0.0.1", port });
   const reader = createTcpFrameReader(client);
@@ -1245,6 +1315,24 @@ function makeProtocol762CreativeSlotPacket(slot, itemId) {
     encodeVarInt(0x2b),
     concat(Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff, 1), encodeVarInt(itemId))
   ));
+}
+
+function makeProtocol761CreativeSlotPacket(packetId, slot, itemId) {
+  return encodeFrame(concat(encodeVarInt(packetId), concat(
+    Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff, 1), encodeVarInt(itemId)
+  )));
+}
+
+function makeProtocol761BlockPlacePacket(packetId, x, y, z, face, sequence) {
+  const position = new Uint8Array(8);
+  new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
+  return encodeFrame(concat(encodeVarInt(packetId), concat(
+    encodeVarInt(0), position, encodeVarInt(face), new Uint8Array(12), Uint8Array.of(0), encodeVarInt(sequence)
+  )));
+}
+
+function makeProtocol761EntityAttackPacket(packetId, entityId) {
+  return encodeFrame(concat(encodeVarInt(packetId), concat(encodeVarInt(entityId), encodeVarInt(1), Uint8Array.of(0))));
 }
 
 function makeProtocol762BlockPlacePacket(x, y, z, face, sequence) {

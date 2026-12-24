@@ -28,6 +28,7 @@ function prismarinePlayPackets(document, direction) {
 }
 
 const prismarine762 = JSON.parse(fs.readFileSync(".tooling/vm-test/prismarine-1.19.4-protocol.json", "utf8"));
+const prismarine761 = JSON.parse(fs.readFileSync(".tooling/vm-test/prismarine-1.19.3-protocol.json", "utf8"));
 const prismarine763 = JSON.parse(fs.readFileSync(".tooling/vm-test/prismarine-1.20-protocol.json", "utf8"));
 const p762Clientbound = prismarinePlayPackets(prismarine762, "toClient");
 const p763Clientbound = prismarinePlayPackets(prismarine763, "toClient");
@@ -52,11 +53,38 @@ fs.writeFileSync("server/src/core/data/java-1.19.4-protocol-ids.json", JSON.stri
   clientboundFrom763: p762ClientboundFrom763,
   serverboundTo763: p762ServerboundTo763
 }));
+const p761Clientbound = prismarinePlayPackets(prismarine761, "toClient");
+const p761Serverbound = prismarinePlayPackets(prismarine761, "toServer");
+const p761ClientboundFrom763 = {};
+const p761ServerboundTo763 = {};
+for (const [name, sourceId] of p763Clientbound) {
+  const targetId = p761Clientbound.get(name);
+  if (targetId !== undefined) p761ClientboundFrom763[sourceId] = targetId;
+}
+for (const [name, targetId] of p761Serverbound) {
+  const sourceId = p763Serverbound.get(name);
+  if (sourceId !== undefined) p761ServerboundTo763[targetId] = sourceId;
+}
+fs.writeFileSync("server/src/core/data/java-1.19.3-protocol-ids.json", JSON.stringify({
+  source: {
+    protocolVersion: 761,
+    previousProtocolVersion: 763,
+    reference: "PrismarineJS minecraft-data protocol.json for 1.19.3 and 1.20; pinned protocol registry source commit 0472b895985a7be903a86dfd8ce814c1edb8d8d2"
+  },
+  clientboundFrom763: p761ClientboundFrom763,
+  serverboundTo763: p761ServerboundTo763
+}));
 console.log(JSON.stringify({
   targetVersion: "1.19.4",
   protocolVersion: 762,
   clientboundMappings: Object.keys(p762ClientboundFrom763).length,
   serverboundMappings: Object.keys(p762ServerboundTo763).length
+}));
+console.log(JSON.stringify({
+  targetVersion: "1.19.3",
+  protocolVersion: 761,
+  clientboundMappings: Object.keys(p761ClientboundFrom763).length,
+  serverboundMappings: Object.keys(p761ServerboundTo763).length
 }));
 
 for (const [targetVersion, protocolVersion, previousProtocolVersion, previousVersion, sourceCommit] of transitions) {

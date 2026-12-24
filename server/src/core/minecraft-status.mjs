@@ -1,5 +1,6 @@
 import { protocolRegistry } from "./protocol-registry.mjs";
 import {
+  translateJava1201PacketTo761,
   translateJava1201PacketTo762,
   createJava1201BlockChangePacket,
   createJava1201ChunkWindow,
@@ -47,6 +48,7 @@ import {
   translateJava765PacketTo779,
   translateJava1201PacketTo779
 } from "./java-1_20_1-world.mjs";
+import protocolIds761 from "./data/java-1.19.3-protocol-ids.json" with { type: "json" };
 import protocolIds768 from "./data/java-1.21.3-protocol-ids.json" with { type: "json" };
 import protocolIds769 from "./data/java-1.21.4-protocol-ids.json" with { type: "json" };
 import protocolIds770 from "./data/java-1.21.5-protocol-ids.json" with { type: "json" };
@@ -419,6 +421,8 @@ export function advanceSession(previous, chunk, options = {}) {
                   ? packet.value : protocolIds769.serverboundTo768[packet.value]
               ] ?? protocolIds769.serverboundTo768[packet.value] ?? packet.value)
             : map766ServerboundPacket(packet.value)
+          : next.protocolVersion === 761
+          ? map761ServerboundPacket(packet.value)
           : next.protocolVersion === 764
           ? map764ServerboundPacket(packet.value)
           : next.protocolVersion === 765
@@ -510,6 +514,7 @@ function translateOutboundPacket(frame, protocolVersion, entityId) {
   if (protocolVersion === 764) return translateJava1201PacketTo764(frame, entityId);
   if (protocolVersion === 763) return translateJava1201PacketTo763(frame);
   if (protocolVersion === 762) return translateJava1201PacketTo762(frame);
+  if (protocolVersion === 761) return translateJava1201PacketTo761(frame);
   return frame;
 }
 
@@ -534,6 +539,10 @@ function normalizeSession(session) {
 
 function map764ServerboundPacket(packetId) {
   return SERVERBOUND_764_IDS.get(packetId) ?? packetId;
+}
+
+function map761ServerboundPacket(packetId) {
+  return Number(protocolIds761.serverboundTo763[packetId] ?? packetId);
 }
 
 function map765ServerboundPacket(packetId) {

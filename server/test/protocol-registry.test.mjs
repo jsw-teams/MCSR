@@ -9,6 +9,7 @@ test("registry selects exact edition and protocol without cross-edition fallback
   assert.deepEqual(java.transports, ["tcp", "websocket"]);
   assert.equal(protocolRegistry.resolve("java", 762).gameVersion, "1.19.4");
   assert.equal(protocolRegistry.resolve("bedrock", 763), null);
+  assert.equal(protocolRegistry.resolve("java", 761).gameVersion, "1.19.3");
   assert.equal(protocolRegistry.resolve("java", 764).gameVersion, "1.20.2");
   assert.equal(protocolRegistry.resolve("java", 765).gameVersion, "1.20.4");
   assert.deepEqual(protocolRegistry.resolve("java", 765).releaseVersions, ["1.20.3", "1.20.4"]);
@@ -41,7 +42,7 @@ test("registry selects exact edition and protocol without cross-edition fallback
 
 test("registry lists only exact adapters with implemented login and play paths", () => {
   const all = protocolRegistry.list();
-  assert.deepEqual(all.filter((entry) => entry.edition === "java").map((entry) => entry.protocolVersion), [762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779]);
+  assert.deepEqual(all.filter((entry) => entry.edition === "java").map((entry) => entry.protocolVersion), [761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779]);
   assert.deepEqual(all.filter((entry) => entry.edition === "bedrock"), []);
 });
 
