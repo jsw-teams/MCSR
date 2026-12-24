@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mcsr-server",
+  "main": "src/platform/cloudflare/worker.mjs",
+  "compatibility_date": "2026-12-21",
+  "connect": [
+    { "protocol": "tcp", "port": 25565 },
+    { "protocol": "udp", "port": 19132 }
+  ],
+  "observability": {
+    "enabled": true
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MCSR_ROOM",
+        "class_name": "McsrRoom"
+      }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["McsrRoom", "McsrControl"] },
+    { "tag": "v2", "deleted_classes": ["McsrControl"] }
+  ]
+}

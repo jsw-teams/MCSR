@@ -1,0 +1,24 @@
+.tooling/
+.wrangler/
+**/.wrangler/
+
+# Local runtimes and dependencies
+server/node_modules/
+server/.dev.vars
+server/.env
+server/.env.*
+libraries/
+versions/
+logs/
+
+# Client build output and local saves
+client-mod/.gradle/
+client-mod/build/
+client-mod/run/
+
+# Local test-only Wrangler configuration
+server/wrangler.client-test.jsonc
+
+# Runtime logs
+*.log
+*.log.*

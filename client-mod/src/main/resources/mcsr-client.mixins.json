@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.mcsr.client.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["ServerAddressMixin", "AdminScreenKeyMixin", "GameplaySmokeTestMixin", "AdminUiSmokeTestMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

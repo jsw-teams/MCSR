@@ -1,0 +1,1232 @@
+{
+  "source": {
+    "gameVersion": "1.20.1",
+    "serverJarUrl": "https://piston-data.mojang.com/v1/objects/84194a2f286ef7c14ed7ce0090dba59902951553/server.jar",
+    "serverJarSha1": "84194a2f286ef7c14ed7ce0090dba59902951553",
+    "selection": "all six 1.20.1 network registries; vanilla plains biome only for the flat world"
+  },
+  "registries": {
+    "minecraft:dimension_type": {
+      "type": "minecraft:dimension_type",
+      "value": [
+        {
+          "name": "minecraft:overworld",
+          "id": 0,
+          "element": {
+            "ambient_light": 0.0,
+            "bed_works": true,
+            "coordinate_scale": 1.0,
+            "effects": "minecraft:overworld",
+            "has_ceiling": false,
+            "has_raids": true,
+            "has_skylight": true,
+            "height": 384,
+            "infiniburn": "#minecraft:infiniburn_overworld",
+            "logical_height": 384,
+            "min_y": -64,
+            "monster_spawn_block_light_limit": 0,
+            "monster_spawn_light_level": {
+              "type": "minecraft:uniform",
+              "value": {
+                "max_inclusive": 7,
+                "min_inclusive": 0
+              }
+            },
+            "natural": true,
+            "piglin_safe": false,
+            "respawn_anchor_works": false,
+            "ultrawarm": false
+          }
+        },
+        {
+          "name": "minecraft:overworld_caves",
+          "id": 1,
+          "element": {
+            "ambient_light": 0.0,
+            "bed_works": true,
+            "coordinate_scale": 1.0,
+            "effects": "minecraft:overworld",
+            "has_ceiling": true,
+            "has_raids": true,
+            "has_skylight": true,
+            "height": 384,
+            "infiniburn": "#minecraft:infiniburn_overworld",
+            "logical_height": 384,
+            "min_y": -64,
+            "monster_spawn_block_light_limit": 0,
+            "monster_spawn_light_level": {
+              "type": "minecraft:uniform",
+              "value": {
+                "max_inclusive": 7,
+                "min_inclusive": 0
+              }
+            },
+            "natural": true,
+            "piglin_safe": false,
+            "respawn_anchor_works": false,
+            "ultrawarm": false
+          }
+        },
+        {
+          "name": "minecraft:the_end",
+          "id": 2,
+          "element": {
+            "ambient_light": 0.0,
+            "bed_works": false,
+            "coordinate_scale": 1.0,
+            "effects": "minecraft:the_end",
+            "fixed_time": 6000,
+            "has_ceiling": false,
+            "has_raids": true,
+            "has_skylight": false,
+            "height": 256,
+            "infiniburn": "#minecraft:infiniburn_end",
+            "logical_height": 256,
+            "min_y": 0,
+            "monster_spawn_block_light_limit": 0,
+            "monster_spawn_light_level": {
+              "type": "minecraft:uniform",
+              "value": {
+                "max_inclusive": 7,
+                "min_inclusive": 0
+              }
+            },
+            "natural": false,
+            "piglin_safe": false,
+            "respawn_anchor_works": false,
+            "ultrawarm": false
+          }
+        },
+        {
+          "name": "minecraft:the_nether",
+          "id": 3,
+          "element": {
+            "ambient_light": 0.1,
+            "bed_works": false,
+            "coordinate_scale": 8.0,
+            "effects": "minecraft:the_nether",
+            "fixed_time": 18000,
+            "has_ceiling": true,
+            "has_raids": false,
+            "has_skylight": false,
+            "height": 256,
+            "infiniburn": "#minecraft:infiniburn_nether",
+            "logical_height": 128,
+            "min_y": 0,
+            "monster_spawn_block_light_limit": 15,
+            "monster_spawn_light_level": 7,
+            "natural": false,
+            "piglin_safe": true,
+            "respawn_anchor_works": true,
+            "ultrawarm": true
+          }
+        }
+      ]
+    },
+    "minecraft:worldgen/biome": {
+      "type": "minecraft:worldgen/biome",
+      "value": [
+        {
+          "name": "minecraft:plains",
+          "id": 0,
+          "element": {
+            "carvers": {
+              "air": [
+                "minecraft:cave",
+                "minecraft:cave_extra_underground",
+                "minecraft:canyon"
+              ]
+            },
+            "downfall": 0.4,
+            "effects": {
+              "fog_color": 12638463,
+              "mood_sound": {
+                "block_search_extent": 8,
+                "offset": 2.0,
+                "sound": "minecraft:ambient.cave",
+                "tick_delay": 6000
+              },
+              "sky_color": 7907327,
+              "water_color": 4159204,
+              "water_fog_color": 329011
+            },
+            "features": [
+              [],
+              [
+                "minecraft:lake_lava_underground",
+                "minecraft:lake_lava_surface"
+              ],
+              [
+                "minecraft:amethyst_geode"
+              ],
+              [
+                "minecraft:monster_room",
+                "minecraft:monster_room_deep"
+              ],
+              [],
+              [],
+              [
+                "minecraft:ore_dirt",
+                "minecraft:ore_gravel",
+                "minecraft:ore_granite_upper",
+                "minecraft:ore_granite_lower",
+                "minecraft:ore_diorite_upper",
+                "minecraft:ore_diorite_lower",
+                "minecraft:ore_andesite_upper",
+                "minecraft:ore_andesite_lower",
+                "minecraft:ore_tuff",
+                "minecraft:ore_coal_upper",
+                "minecraft:ore_coal_lower",
+                "minecraft:ore_iron_upper",
+                "minecraft:ore_iron_middle",
+                "minecraft:ore_iron_small",
+                "minecraft:ore_gold",
+                "minecraft:ore_gold_lower",
+                "minecraft:ore_redstone",
+                "minecraft:ore_redstone_lower",
+                "minecraft:ore_diamond",
+                "minecraft:ore_diamond_large",
+                "minecraft:ore_diamond_buried",
+                "minecraft:ore_lapis",
+                "minecraft:ore_lapis_buried",
+                "minecraft:ore_copper",
+                "minecraft:underwater_magma",
+                "minecraft:disk_sand",
+                "minecraft:disk_clay",
+                "minecraft:disk_gravel"
+              ],
+              [],
+              [
+                "minecraft:spring_water",
+                "minecraft:spring_lava"
+              ],
+              [
+                "minecraft:glow_lichen",
+                "minecraft:patch_tall_grass_2",
+                "minecraft:trees_plains",
+                "minecraft:flower_plains",
+                "minecraft:patch_grass_plain",
+                "minecraft:brown_mushroom_normal",
+                "minecraft:red_mushroom_normal",
+                "minecraft:patch_sugar_cane",
+                "minecraft:patch_pumpkin"
+              ],
+              [
+                "minecraft:freeze_top_layer"
+              ]
+            ],
+            "has_precipitation": true,
+            "spawn_costs": {},
+            "spawners": {
+              "ambient": [
+                {
+                  "type": "minecraft:bat",
+                  "maxCount": 8,
+                  "minCount": 8,
+                  "weight": 10
+                }
+              ],
+              "axolotls": [],
+              "creature": [
+                {
+                  "type": "minecraft:sheep",
+                  "maxCount": 4,
+                  "minCount": 4,
+                  "weight": 12
+                },
+                {
+                  "type": "minecraft:pig",
+                  "maxCount": 4,
+                  "minCount": 4,
+                  "weight": 10
+                },
+                {
+                  "type": "minecraft:chicken",
+                  "maxCount": 4,
+                  "minCount": 4,
+                  "weight": 10
+                },
+                {
+                  "type": "minecraft:cow",
+                  "maxCount": 4,
+                  "minCount": 4,
+                  "weight": 8
+                },
+                {
+                  "type": "minecraft:horse",
+                  "maxCount": 6,
+                  "minCount": 2,
+                  "weight": 5
+                },
+                {
+                  "type": "minecraft:donkey",
+                  "maxCount": 3,
+                  "minCount": 1,
+                  "weight": 1
+                }
+              ],
+              "misc": [],
+              "monster": [
+                {
+                  "type": "minecraft:spider",
+                  "maxCount": 4,
+                  "minCount": 4,
+                  "weight": 100
+                },
+                {
+                  "type": "minecraft:zombie",
+                  "maxCount": 4,
+                  "minCount": 4,
+                  "weight": 95
+                },
+                {
+                  "type": "minecraft:zombie_villager",
+                  "maxCount": 1,
+                  "minCount": 1,
+                  "weight": 5
+                },
+                {
+                  "type": "minecraft:skeleton",
+                  "maxCount": 4,
+                  "minCount": 4,
+                  "weight": 100
+                },
+                {
+                  "type": "minecraft:creeper",
+                  "maxCount": 4,
+                  "minCount": 4,
+                  "weight": 100
+                },
+                {
+                  "type": "minecraft:slime",
+                  "maxCount": 4,
+                  "minCount": 4,
+                  "weight": 100
+                },
+                {
+                  "type": "minecraft:enderman",
+                  "maxCount": 4,
+                  "minCount": 1,
+                  "weight": 10
+                },
+                {
+                  "type": "minecraft:witch",
+                  "maxCount": 1,
+                  "minCount": 1,
+                  "weight": 5
+                }
+              ],
+              "underground_water_creature": [
+                {
+                  "type": "minecraft:glow_squid",
+                  "maxCount": 6,
+                  "minCount": 4,
+                  "weight": 10
+                }
+              ],
+              "water_ambient": [],
+              "water_creature": []
+            },
+            "temperature": 0.8
+          }
+        }
+      ]
+    },
+    "minecraft:chat_type": {
+      "type": "minecraft:chat_type",
+      "value": [
+        {
+          "name": "minecraft:chat",
+          "id": 0,
+          "element": {
+            "chat": {
+              "parameters": [
+                "sender",
+                "content"
+              ],
+              "translation_key": "chat.type.text"
+            },
+            "narration": {
+              "parameters": [
+                "sender",
+                "content"
+              ],
+              "translation_key": "chat.type.text.narrate"
+            }
+          }
+        },
+        {
+          "name": "minecraft:emote_command",
+          "id": 1,
+          "element": {
+            "chat": {
+              "parameters": [
+                "sender",
+                "content"
+              ],
+              "translation_key": "chat.type.emote"
+            },
+            "narration": {
+              "parameters": [
+                "sender",
+                "content"
+              ],
+              "translation_key": "chat.type.emote"
+            }
+          }
+        },
+        {
+          "name": "minecraft:msg_command_incoming",
+          "id": 2,
+          "element": {
+            "chat": {
+              "parameters": [
+                "sender",
+                "content"
+              ],
+              "style": {
+                "color": "gray",
+                "italic": true
+              },
+              "translation_key": "commands.message.display.incoming"
+            },
+            "narration": {
+              "parameters": [
+                "sender",
+                "content"
+              ],
+              "translation_key": "chat.type.text.narrate"
+            }
+          }
+        },
+        {
+          "name": "minecraft:msg_command_outgoing",
+          "id": 3,
+          "element": {
+            "chat": {
+              "parameters": [
+                "target",
+                "content"
+              ],
+              "style": {
+                "color": "gray",
+                "italic": true
+              },
+              "translation_key": "commands.message.display.outgoing"
+            },
+            "narration": {
+              "parameters": [
+                "sender",
+                "content"
+              ],
+              "translation_key": "chat.type.text.narrate"
+            }
+          }
+        },
+        {
+          "name": "minecraft:say_command",
+          "id": 4,
+          "element": {
+            "chat": {
+              "parameters": [
+                "sender",
+                "content"
+              ],
+              "translation_key": "chat.type.announcement"
+            },
+            "narration": {
+              "parameters": [
+                "sender",
+                "content"
+              ],
+              "translation_key": "chat.type.text.narrate"
+            }
+          }
+        },
+        {
+          "name": "minecraft:team_msg_command_incoming",
+          "id": 5,
+          "element": {
+            "chat": {
+              "parameters": [
+                "target",
+                "sender",
+                "content"
+              ],
+              "translation_key": "chat.type.team.text"
+            },
+            "narration": {
+              "parameters": [
+                "sender",
+                "content"
+              ],
+              "translation_key": "chat.type.text.narrate"
+            }
+          }
+        },
+        {
+          "name": "minecraft:team_msg_command_outgoing",
+          "id": 6,
+          "element": {
+            "chat": {
+              "parameters": [
+                "target",
+                "sender",
+                "content"
+              ],
+              "translation_key": "chat.type.team.sent"
+            },
+            "narration": {
+              "parameters": [
+                "sender",
+                "content"
+              ],
+              "translation_key": "chat.type.text.narrate"
+            }
+          }
+        }
+      ]
+    },
+    "minecraft:damage_type": {
+      "type": "minecraft:damage_type",
+      "value": [
+        {
+          "name": "minecraft:arrow",
+          "id": 0,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "arrow",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:bad_respawn_point",
+          "id": 1,
+          "element": {
+            "death_message_type": "intentional_game_design",
+            "exhaustion": 0.1,
+            "message_id": "badRespawnPoint",
+            "scaling": "always"
+          }
+        },
+        {
+          "name": "minecraft:cactus",
+          "id": 2,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "cactus",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:cramming",
+          "id": 3,
+          "element": {
+            "exhaustion": 0.0,
+            "message_id": "cramming",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:dragon_breath",
+          "id": 4,
+          "element": {
+            "exhaustion": 0.0,
+            "message_id": "dragonBreath",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:drown",
+          "id": 5,
+          "element": {
+            "effects": "drowning",
+            "exhaustion": 0.0,
+            "message_id": "drown",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:dry_out",
+          "id": 6,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "dryout",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:explosion",
+          "id": 7,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "explosion",
+            "scaling": "always"
+          }
+        },
+        {
+          "name": "minecraft:fall",
+          "id": 8,
+          "element": {
+            "death_message_type": "fall_variants",
+            "exhaustion": 0.0,
+            "message_id": "fall",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:falling_anvil",
+          "id": 9,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "anvil",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:falling_block",
+          "id": 10,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "fallingBlock",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:falling_stalactite",
+          "id": 11,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "fallingStalactite",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:fireball",
+          "id": 12,
+          "element": {
+            "effects": "burning",
+            "exhaustion": 0.1,
+            "message_id": "fireball",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:fireworks",
+          "id": 13,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "fireworks",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:fly_into_wall",
+          "id": 14,
+          "element": {
+            "exhaustion": 0.0,
+            "message_id": "flyIntoWall",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:freeze",
+          "id": 15,
+          "element": {
+            "effects": "freezing",
+            "exhaustion": 0.0,
+            "message_id": "freeze",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:generic",
+          "id": 16,
+          "element": {
+            "exhaustion": 0.0,
+            "message_id": "generic",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:generic_kill",
+          "id": 17,
+          "element": {
+            "exhaustion": 0.0,
+            "message_id": "genericKill",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:hot_floor",
+          "id": 18,
+          "element": {
+            "effects": "burning",
+            "exhaustion": 0.1,
+            "message_id": "hotFloor",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:in_fire",
+          "id": 19,
+          "element": {
+            "effects": "burning",
+            "exhaustion": 0.1,
+            "message_id": "inFire",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:in_wall",
+          "id": 20,
+          "element": {
+            "exhaustion": 0.0,
+            "message_id": "inWall",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:indirect_magic",
+          "id": 21,
+          "element": {
+            "exhaustion": 0.0,
+            "message_id": "indirectMagic",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:lava",
+          "id": 22,
+          "element": {
+            "effects": "burning",
+            "exhaustion": 0.1,
+            "message_id": "lava",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:lightning_bolt",
+          "id": 23,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "lightningBolt",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:magic",
+          "id": 24,
+          "element": {
+            "exhaustion": 0.0,
+            "message_id": "magic",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:mob_attack",
+          "id": 25,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "mob",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:mob_attack_no_aggro",
+          "id": 26,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "mob",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:mob_projectile",
+          "id": 27,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "mob",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:on_fire",
+          "id": 28,
+          "element": {
+            "effects": "burning",
+            "exhaustion": 0.0,
+            "message_id": "onFire",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:out_of_world",
+          "id": 29,
+          "element": {
+            "exhaustion": 0.0,
+            "message_id": "outOfWorld",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:outside_border",
+          "id": 30,
+          "element": {
+            "exhaustion": 0.0,
+            "message_id": "outsideBorder",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:player_attack",
+          "id": 31,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "player",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:player_explosion",
+          "id": 32,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "explosion.player",
+            "scaling": "always"
+          }
+        },
+        {
+          "name": "minecraft:sonic_boom",
+          "id": 33,
+          "element": {
+            "exhaustion": 0.0,
+            "message_id": "sonic_boom",
+            "scaling": "always"
+          }
+        },
+        {
+          "name": "minecraft:stalagmite",
+          "id": 34,
+          "element": {
+            "exhaustion": 0.0,
+            "message_id": "stalagmite",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:starve",
+          "id": 35,
+          "element": {
+            "exhaustion": 0.0,
+            "message_id": "starve",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:sting",
+          "id": 36,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "sting",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:sweet_berry_bush",
+          "id": 37,
+          "element": {
+            "effects": "poking",
+            "exhaustion": 0.1,
+            "message_id": "sweetBerryBush",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:thorns",
+          "id": 38,
+          "element": {
+            "effects": "thorns",
+            "exhaustion": 0.1,
+            "message_id": "thorns",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:thrown",
+          "id": 39,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "thrown",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:trident",
+          "id": 40,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "trident",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:unattributed_fireball",
+          "id": 41,
+          "element": {
+            "effects": "burning",
+            "exhaustion": 0.1,
+            "message_id": "onFire",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:wither",
+          "id": 42,
+          "element": {
+            "exhaustion": 0.0,
+            "message_id": "wither",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        },
+        {
+          "name": "minecraft:wither_skull",
+          "id": 43,
+          "element": {
+            "exhaustion": 0.1,
+            "message_id": "witherSkull",
+            "scaling": "when_caused_by_living_non_player"
+          }
+        }
+      ]
+    },
+    "minecraft:trim_material": {
+      "type": "minecraft:trim_material",
+      "value": [
+        {
+          "name": "minecraft:amethyst",
+          "id": 0,
+          "element": {
+            "asset_name": "amethyst",
+            "description": {
+              "color": "#9A5CC6",
+              "translate": "trim_material.minecraft.amethyst"
+            },
+            "ingredient": "minecraft:amethyst_shard",
+            "item_model_index": 1.0
+          }
+        },
+        {
+          "name": "minecraft:copper",
+          "id": 1,
+          "element": {
+            "asset_name": "copper",
+            "description": {
+              "color": "#B4684D",
+              "translate": "trim_material.minecraft.copper"
+            },
+            "ingredient": "minecraft:copper_ingot",
+            "item_model_index": 0.5
+          }
+        },
+        {
+          "name": "minecraft:diamond",
+          "id": 2,
+          "element": {
+            "asset_name": "diamond",
+            "description": {
+              "color": "#6EECD2",
+              "translate": "trim_material.minecraft.diamond"
+            },
+            "ingredient": "minecraft:diamond",
+            "item_model_index": 0.8,
+            "override_armor_materials": {
+              "diamond": "diamond_darker"
+            }
+          }
+        },
+        {
+          "name": "minecraft:emerald",
+          "id": 3,
+          "element": {
+            "asset_name": "emerald",
+            "description": {
+              "color": "#11A036",
+              "translate": "trim_material.minecraft.emerald"
+            },
+            "ingredient": "minecraft:emerald",
+            "item_model_index": 0.7
+          }
+        },
+        {
+          "name": "minecraft:gold",
+          "id": 4,
+          "element": {
+            "asset_name": "gold",
+            "description": {
+              "color": "#DEB12D",
+              "translate": "trim_material.minecraft.gold"
+            },
+            "ingredient": "minecraft:gold_ingot",
+            "item_model_index": 0.6,
+            "override_armor_materials": {
+              "gold": "gold_darker"
+            }
+          }
+        },
+        {
+          "name": "minecraft:iron",
+          "id": 5,
+          "element": {
+            "asset_name": "iron",
+            "description": {
+              "color": "#ECECEC",
+              "translate": "trim_material.minecraft.iron"
+            },
+            "ingredient": "minecraft:iron_ingot",
+            "item_model_index": 0.2,
+            "override_armor_materials": {
+              "iron": "iron_darker"
+            }
+          }
+        },
+        {
+          "name": "minecraft:lapis",
+          "id": 6,
+          "element": {
+            "asset_name": "lapis",
+            "description": {
+              "color": "#416E97",
+              "translate": "trim_material.minecraft.lapis"
+            },
+            "ingredient": "minecraft:lapis_lazuli",
+            "item_model_index": 0.9
+          }
+        },
+        {
+          "name": "minecraft:netherite",
+          "id": 7,
+          "element": {
+            "asset_name": "netherite",
+            "description": {
+              "color": "#625859",
+              "translate": "trim_material.minecraft.netherite"
+            },
+            "ingredient": "minecraft:netherite_ingot",
+            "item_model_index": 0.3,
+            "override_armor_materials": {
+              "netherite": "netherite_darker"
+            }
+          }
+        },
+        {
+          "name": "minecraft:quartz",
+          "id": 8,
+          "element": {
+            "asset_name": "quartz",
+            "description": {
+              "color": "#E3D4C4",
+              "translate": "trim_material.minecraft.quartz"
+            },
+            "ingredient": "minecraft:quartz",
+            "item_model_index": 0.1
+          }
+        },
+        {
+          "name": "minecraft:redstone",
+          "id": 9,
+          "element": {
+            "asset_name": "redstone",
+            "description": {
+              "color": "#971607",
+              "translate": "trim_material.minecraft.redstone"
+            },
+            "ingredient": "minecraft:redstone",
+            "item_model_index": 0.4
+          }
+        }
+      ]
+    },
+    "minecraft:trim_pattern": {
+      "type": "minecraft:trim_pattern",
+      "value": [
+        {
+          "name": "minecraft:coast",
+          "id": 0,
+          "element": {
+            "asset_id": "minecraft:coast",
+            "description": {
+              "translate": "trim_pattern.minecraft.coast"
+            },
+            "template_item": "minecraft:coast_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:dune",
+          "id": 1,
+          "element": {
+            "asset_id": "minecraft:dune",
+            "description": {
+              "translate": "trim_pattern.minecraft.dune"
+            },
+            "template_item": "minecraft:dune_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:eye",
+          "id": 2,
+          "element": {
+            "asset_id": "minecraft:eye",
+            "description": {
+              "translate": "trim_pattern.minecraft.eye"
+            },
+            "template_item": "minecraft:eye_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:host",
+          "id": 3,
+          "element": {
+            "asset_id": "minecraft:host",
+            "description": {
+              "translate": "trim_pattern.minecraft.host"
+            },
+            "template_item": "minecraft:host_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:raiser",
+          "id": 4,
+          "element": {
+            "asset_id": "minecraft:raiser",
+            "description": {
+              "translate": "trim_pattern.minecraft.raiser"
+            },
+            "template_item": "minecraft:raiser_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:rib",
+          "id": 5,
+          "element": {
+            "asset_id": "minecraft:rib",
+            "description": {
+              "translate": "trim_pattern.minecraft.rib"
+            },
+            "template_item": "minecraft:rib_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:sentry",
+          "id": 6,
+          "element": {
+            "asset_id": "minecraft:sentry",
+            "description": {
+              "translate": "trim_pattern.minecraft.sentry"
+            },
+            "template_item": "minecraft:sentry_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:shaper",
+          "id": 7,
+          "element": {
+            "asset_id": "minecraft:shaper",
+            "description": {
+              "translate": "trim_pattern.minecraft.shaper"
+            },
+            "template_item": "minecraft:shaper_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:silence",
+          "id": 8,
+          "element": {
+            "asset_id": "minecraft:silence",
+            "description": {
+              "translate": "trim_pattern.minecraft.silence"
+            },
+            "template_item": "minecraft:silence_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:snout",
+          "id": 9,
+          "element": {
+            "asset_id": "minecraft:snout",
+            "description": {
+              "translate": "trim_pattern.minecraft.snout"
+            },
+            "template_item": "minecraft:snout_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:spire",
+          "id": 10,
+          "element": {
+            "asset_id": "minecraft:spire",
+            "description": {
+              "translate": "trim_pattern.minecraft.spire"
+            },
+            "template_item": "minecraft:spire_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:tide",
+          "id": 11,
+          "element": {
+            "asset_id": "minecraft:tide",
+            "description": {
+              "translate": "trim_pattern.minecraft.tide"
+            },
+            "template_item": "minecraft:tide_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:vex",
+          "id": 12,
+          "element": {
+            "asset_id": "minecraft:vex",
+            "description": {
+              "translate": "trim_pattern.minecraft.vex"
+            },
+            "template_item": "minecraft:vex_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:ward",
+          "id": 13,
+          "element": {
+            "asset_id": "minecraft:ward",
+            "description": {
+              "translate": "trim_pattern.minecraft.ward"
+            },
+            "template_item": "minecraft:ward_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:wayfinder",
+          "id": 14,
+          "element": {
+            "asset_id": "minecraft:wayfinder",
+            "description": {
+              "translate": "trim_pattern.minecraft.wayfinder"
+            },
+            "template_item": "minecraft:wayfinder_armor_trim_smithing_template"
+          }
+        },
+        {
+          "name": "minecraft:wild",
+          "id": 15,
+          "element": {
+            "asset_id": "minecraft:wild",
+            "description": {
+              "translate": "trim_pattern.minecraft.wild"
+            },
+            "template_item": "minecraft:wild_armor_trim_smithing_template"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "mcsr_client",
+  "version": "${version}",
+  "name": "MCSR WebSocket Bridge",
+  "description": "Routes a Minecraft Java 1.20.1 server connection through a WebSocket endpoint for MCSR research.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.mcsr.client.McsrClientMod"]
+  },
+  "mixins": ["mcsr-client.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "1.20.1",
+    "java": ">=17"
+  }
+}

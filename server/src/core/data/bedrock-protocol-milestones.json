@@ -1,0 +1,260 @@
+{
+  "edition": "bedrock",
+  "retrievedUtc": "2026-12-23T18:29:35Z",
+  "protocolMilestoneCount": 60,
+  "protocolSource": "https://github.com/PrismarineJS/minecraft-data/blob/0472b895985a7be903a86dfd8ce814c1edb8d8d2/data/bedrock/common/protocolVersions.json",
+  "protocolOverrides": [{ "version": "1.26.71", "protocol": 2259, "source": "https://mojang.github.io/bedrock-protocol-docs/changelog/" }],
+  "transportChanges": [
+    {
+      "version": "1.26.50",
+      "serverDefault": "nethernet",
+      "source": "https://feedback.minecraft.net/hc/en-us/articles/48826825649933-Minecraft-Bedrock-Edition-26-50-Changelog-Wilderness-Bound"
+    },
+    {
+      "version": "1.26.60",
+      "requiredServerSetting": "transport=nethernet",
+      "ingress": ["tcp", "udp"],
+      "source": "https://help.minecraft.net/hc/en-us/articles/49914677714957"
+    }
+  ],
+  "protocolMilestones": [
+    { "version": "1.26.71", "protocol": 2259 },
+    {
+      "version": "1.26.70",
+      "protocol": 2259
+    },
+    {
+      "version": "1.26.60",
+      "protocol": 2225
+    },
+    {
+      "version": "1.26.51",
+      "protocol": 2193
+    },
+    {
+      "version": "1.26.45",
+      "protocol": 2169
+    },
+    {
+      "version": "1.26.40",
+      "protocol": 2168
+    },
+    {
+      "version": "1.26.30",
+      "protocol": 1001
+    },
+    {
+      "version": "1.26.20",
+      "protocol": 975
+    },
+    {
+      "version": "1.26.10",
+      "protocol": 944
+    },
+    {
+      "version": "1.26.0",
+      "protocol": 924
+    },
+    {
+      "version": "1.21.130",
+      "protocol": 898
+    },
+    {
+      "version": "1.21.124",
+      "protocol": 860
+    },
+    {
+      "version": "1.21.120",
+      "protocol": 859
+    },
+    {
+      "version": "1.21.111",
+      "protocol": 844
+    },
+    {
+      "version": "1.21.100",
+      "protocol": 827
+    },
+    {
+      "version": "1.21.93",
+      "protocol": 819
+    },
+    {
+      "version": "1.21.90",
+      "protocol": 818
+    },
+    {
+      "version": "1.21.80",
+      "protocol": 800
+    },
+    {
+      "version": "1.21.70",
+      "protocol": 786
+    },
+    {
+      "version": "1.21.60",
+      "protocol": 776
+    },
+    {
+      "version": "1.21.50",
+      "protocol": 766
+    },
+    {
+      "version": "1.21.42",
+      "protocol": 748
+    },
+    {
+      "version": "1.21.30",
+      "protocol": 729
+    },
+    {
+      "version": "1.21.20",
+      "protocol": 712
+    },
+    {
+      "version": "1.21.2",
+      "protocol": 686
+    },
+    {
+      "version": "1.21.0",
+      "protocol": 685
+    },
+    {
+      "version": "1.20.80",
+      "protocol": 671
+    },
+    {
+      "version": "1.20.71",
+      "protocol": 662
+    },
+    {
+      "version": "1.20.61",
+      "protocol": 649
+    },
+    {
+      "version": "1.20.50",
+      "protocol": 630
+    },
+    {
+      "version": "1.20.40",
+      "protocol": 622
+    },
+    {
+      "version": "1.20.30",
+      "protocol": 618
+    },
+    {
+      "version": "1.20.15",
+      "protocol": 594
+    },
+    {
+      "version": "1.20.10",
+      "protocol": 594
+    },
+    {
+      "version": "1.20.0",
+      "protocol": 589
+    },
+    {
+      "version": "1.19.80",
+      "protocol": 582
+    },
+    {
+      "version": "1.19.70",
+      "protocol": 575
+    },
+    {
+      "version": "1.19.63",
+      "protocol": 568
+    },
+    {
+      "version": "1.19.62",
+      "protocol": 567
+    },
+    {
+      "version": "1.19.60",
+      "protocol": 567
+    },
+    {
+      "version": "1.19.50",
+      "protocol": 560
+    },
+    {
+      "version": "1.19.40",
+      "protocol": 557
+    },
+    {
+      "version": "1.19.30",
+      "protocol": 554
+    },
+    {
+      "version": "1.19.21",
+      "protocol": 545
+    },
+    {
+      "version": "1.19.20",
+      "protocol": 544
+    },
+    {
+      "version": "1.19.10",
+      "protocol": 534
+    },
+    {
+      "version": "1.19.1",
+      "protocol": 527
+    },
+    {
+      "version": "1.18.30",
+      "protocol": 503
+    },
+    {
+      "version": "1.18.11",
+      "protocol": 486
+    },
+    {
+      "version": "1.18.0",
+      "protocol": 475
+    },
+    {
+      "version": "1.17.40",
+      "protocol": 471
+    },
+    {
+      "version": "1.17.30",
+      "protocol": 465
+    },
+    {
+      "version": "1.17.10",
+      "protocol": 448
+    },
+    {
+      "version": "1.17.0",
+      "protocol": 440
+    },
+    {
+      "version": "1.16.220",
+      "protocol": 431
+    },
+    {
+      "version": "1.16.210",
+      "protocol": 428
+    },
+    {
+      "version": "1.16.201",
+      "protocol": 422
+    },
+    {
+      "version": "1.0.0",
+      "protocol": 100
+    },
+    {
+      "version": "0.15.6",
+      "protocol": 82
+    },
+    {
+      "version": "0.14.3",
+      "protocol": 70
+    }
+  ],
+  "protocolSourceCommit": "0472b895985a7be903a86dfd8ce814c1edb8d8d2"
+}
