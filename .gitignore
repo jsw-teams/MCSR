@@ -22,3 +22,5 @@ server/wrangler.client-test.jsonc
 # Runtime logs
 *.log
 *.log.*
+
+server/.wrangler.test.*.jsonc

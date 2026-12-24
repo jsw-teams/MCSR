@@ -49,6 +49,16 @@ Open `http://127.0.0.1:8787/admin` for the local terminal UI. Set a long `MCSR_A
 
 The Java client bridge coalesces adjacent TCP reads for at most 2 ms or up to 16 KiB to reduce WebSocket message events while staying within the 5 ms design target under normal scheduling. Spectrum TCP forwards each client through one internal TCP stream to the shared room. UDP query uses a one second, single flight room status cache. World block writes are batched behind a 250 ms Durable Object alarm. These are cost and latency mechanisms, not provider acceptance evidence. See the [dated baseline](docs/measurements/2026-12-23-local-baseline.md).
 
+## Test locally
+
+```powershell
+cd server
+npm ci
+npm test
+```
+
+`npm test` starts an isolated local Wrangler Worker with temporary Durable Object storage and dynamically assigned TCP, UDP, and HTTP ports. It runs the complete suite serially, then stops Wrangler and removes the temporary state. No Cloudflare credentials or deployment are required.
+
 ## Deploy the function adapter
 
 The GitHub Actions workflow provides a manual deploy button. Configure the three repository secrets once, then open **Actions → Deploy MCSR Worker → Run workflow**. The workflow runs the server suite before deploying the Worker and Durable Object binding.

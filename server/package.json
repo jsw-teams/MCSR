@@ -14,7 +14,7 @@
     "bench:core": "node src/tools/bench-core.mjs",
     "bench:join": "node src/tools/bench-join.mjs",
     "bench:tcp": "node src/tools/bench-tcp.mjs",
-    "test": "node --test"
+    "test": "node src/tools/run-suite.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.54.0"
