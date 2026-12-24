@@ -12,13 +12,11 @@ import {
 import { handleSpectrumConnection } from "./spectrum-connect.mjs";
 import { McsrAdminStore, handleAdminRequest } from "./admin-api.mjs";
 import { ADMIN_UI_HTML } from "./admin-ui.mjs";
+import { DurableWorldStore } from "./world-store.mjs";
 
 const MAX_ROOM_NAME_BYTES = 64;
 const KEEP_ALIVE_INTERVAL_MS = 15_000;
 const CONTROL_CACHE_TTL_MS = 500;
-const ONLINE_CACHE_TTL_MS = 1000;
-let statusCache = { value: null, expiresAt: 0 };
-let statusPending = null;
 
 export default {
   async fetch(request, env) {
@@ -69,7 +67,22 @@ export default {
     const onMetric = env.MCSR_LATENCY_METRICS === "1"
       ? (metric) => console.log(JSON.stringify({ metric: "mcsr.core.transition", ...metric }))
       : null;
-    const udpOptions = async () => getBedrockQueryOptions(await readRoomStatus(env));
+    let udpOptionsPromise = null;
+    let udpOptionsExpiresAt = 0;
+    const udpOptions = () => {
+      if (udpOptionsPromise && Date.now() < udpOptionsExpiresAt) return udpOptionsPromise;
+      const id = env.MCSR_ROOM.idFromName("research");
+      const pending = env.MCSR_ROOM.get(id).getStatusSnapshot().then(getBedrockQueryOptions);
+      udpOptionsPromise = pending;
+      udpOptionsExpiresAt = Date.now() + 1000;
+      pending.catch(() => {
+        if (udpOptionsPromise === pending) {
+          udpOptionsPromise = null;
+          udpOptionsExpiresAt = 0;
+        }
+      });
+      return pending;
+    };
     try { await handleSpectrumConnection(socket, udpOptions, onMetric); }
     catch { /* A closed peer or rejected stream ends this connection without logging payloads. */ }
   }
@@ -106,35 +119,13 @@ function parseGuid(value) {
   try { return BigInt(value); } catch { return 0x4d435352n; }
 }
 
-async function readRoomStatus(env) {
-  const now = Date.now();
-  if (statusCache.value && now < statusCache.expiresAt) return statusCache.value;
-  if (statusPending) return statusPending;
-  statusPending = (async () => {
-    try {
-      const id = env.MCSR_ROOM.idFromName("research");
-      const value = await env.MCSR_ROOM.get(id).getStatusSnapshot();
-      statusCache = { value, expiresAt: Date.now() + ONLINE_CACHE_TTL_MS };
-      return value;
-    } catch {
-      const value = { settings: { maintenance: false, motd: "MCSR serverless research runtime", updatedAt: null }, onlinePlayers: 0 };
-      statusCache = { value, expiresAt: Date.now() + ONLINE_CACHE_TTL_MS };
-      return value;
-    }
-  })();
-  try { return await statusPending; }
-  finally { statusPending = null; }
-}
-
-
 export class McsrRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.env = env;
-    this.worldBlocks = null;
-    this.worldDirty = false;
-    this.worldSaveScheduled = false;
+    this.worldStore = new DurableWorldStore(ctx.storage);
     this.tcpPeers = new Map();
+    this.operationTail = Promise.resolve();
     this.keepAliveAlarmScheduled = false;
     this.keepAliveSequence = BigInt(Date.now()) * 1000n;
     this.adminStore = new McsrAdminStore(ctx);
@@ -202,11 +193,7 @@ export class McsrRoom extends DurableObject {
   }
 
   async getWorldBlocks() {
-    if (this.worldBlocks === null) {
-      const stored = await this.ctx.storage.get("worldBlocks");
-      this.worldBlocks = stored && typeof stored === "object" ? stored : {};
-    }
-    return this.worldBlocks;
+    return this.worldStore.load();
   }
 
   async webSocketMessage(socket, message) {
@@ -230,18 +217,22 @@ export class McsrRoom extends DurableObject {
   }
 
   async processPeer(peer, message) {
-    const worldBlocks = await this.getWorldBlocks();
-    const settings = await this.getState();
-    const players = this.getPeers().filter((item) => item.session.phase === "play" && item.session.player);
-    const result = advanceSession(peer.session, message, {
-      ...getStatusOptions(this.env, settings),
-      worldBlocks,
-      onlinePlayers: players.length,
-      onlineNames: players.map((item) => item.session.player.username),
-      bannedPlayers: Array.isArray(settings.bannedPlayers) ? settings.bannedPlayers : []
+    const result = await this.runSerialized(async () => {
+      const worldBlocks = await this.getWorldBlocks();
+      const settings = await this.getState();
+      const players = this.getPeers().filter((item) => item.session.phase === "play" && item.session.player);
+      const next = advanceSession(peer.session, message, {
+        ...getStatusOptions(this.env, settings),
+        worldBlocks,
+        onlinePlayers: players.length,
+        onlineNames: players.map((item) => item.session.player.username),
+        bannedPlayers: Array.isArray(settings.bannedPlayers) ? settings.bannedPlayers : []
+      });
+      await this.worldStore.persist(next.events);
+      peer.session = next.session;
+      if (peer.socket?.serializeAttachment) peer.socket.serializeAttachment(next.session);
+      return next;
     });
-    peer.session = result.session;
-    if (peer.socket?.serializeAttachment) peer.socket.serializeAttachment(result.session);
     for (const bytes of result.writes) await peer.send(bytes);
     for (const event of result.events ?? []) await this.publish(peer, event);
     if (result.close) {
@@ -275,11 +266,6 @@ export class McsrRoom extends DurableObject {
     if (event.type === "block-change") {
       const packet = createJava1201BlockChangePacket(event.x, event.y, event.z, event.stateId);
       for (const peer of peers) if (peer.socket !== source.socket) await peer.send(packet);
-      this.worldDirty = true;
-      if (!this.worldSaveScheduled) {
-        this.worldSaveScheduled = true;
-        await this.ctx.storage.setAlarm(Date.now() + 250);
-      }
     }
   }
 
@@ -297,7 +283,11 @@ export class McsrRoom extends DurableObject {
     }
   }
 
-  listPlayers() {
+  async listPlayers() {
+    return this.runSerialized(() => this.listPlayersNow());
+  }
+
+  listPlayersNow() {
     return this.getPeers()
       .filter((peer) => peer.session.phase === "play" && peer.session.player)
       .map(({ session }) => {
@@ -306,8 +296,8 @@ export class McsrRoom extends DurableObject {
       });
   }
 
-  getPlayerCount() {
-    return this.listPlayers().length;
+  async getPlayerCount() {
+    return this.runSerialized(() => this.listPlayersNow().length);
   }
 
   async getState() {
@@ -318,39 +308,45 @@ export class McsrRoom extends DurableObject {
   }
 
   async getStatusSnapshot() {
-    return { settings: await this.getState(), onlinePlayers: this.getPlayerCount() };
+    return this.runSerialized(async () => ({ settings: await this.getState(), onlinePlayers: this.listPlayersNow().length }));
   }
 
   getAudit(limit) {
-    return this.adminStore.getAudit(limit);
+    return this.runSerialized(() => this.adminStore.getAudit(limit));
   }
 
   async executeCommand(command, actor) {
-    const result = await this.adminStore.executeCommand(command, actor);
-    this.settingsCache = result.settings;
-    this.settingsCacheExpiresAt = Date.now() + CONTROL_CACHE_TTL_MS;
-    return result;
+    return this.runSerialized(async () => {
+      const result = await this.adminStore.executeCommand(command, actor);
+      this.settingsCache = result.settings;
+      this.settingsCacheExpiresAt = Date.now() + CONTROL_CACHE_TTL_MS;
+      return result;
+    });
   }
 
   recordAction(action, actor, details) {
-    return this.adminStore.recordAction(action, actor, details);
+    return this.runSerialized(() => this.adminStore.recordAction(action, actor, details));
   }
 
   async kickPlayer(username, reason = "Kicked by an operator") {
-    const target = this.getPeers().find((peer) => peer.session.phase === "play" &&
-      peer.session.player?.username.toLowerCase() === username.toLowerCase());
-    if (!target) return false;
-    await target.send(createJava1201DisconnectPacket(reason));
-    await target.close(1000, "operator kick");
-    return true;
+    return this.runSerialized(async () => {
+      const target = this.getPeers().find((peer) => peer.session.phase === "play" &&
+        peer.session.player?.username.toLowerCase() === username.toLowerCase());
+      if (!target) return false;
+      await target.send(createJava1201DisconnectPacket(reason));
+      await target.close(1000, "operator kick");
+      return true;
+    });
   }
 
   async saveWorld() {
-    const worldBlocks = await this.getWorldBlocks();
-    await this.ctx.storage.put("worldBlocks", worldBlocks);
-    this.worldDirty = false;
-    this.worldSaveScheduled = false;
-    return { savedBlockOverrides: Object.keys(worldBlocks).length };
+    return this.runSerialized(() => this.worldStore.save());
+  }
+
+  runSerialized(operation) {
+    const result = this.operationTail.then(operation);
+    this.operationTail = result.catch(() => {});
+    return result;
   }
 
   async scheduleKeepAliveAlarm() {
@@ -361,9 +357,6 @@ export class McsrRoom extends DurableObject {
 
   async alarm() {
     this.keepAliveAlarmScheduled = false;
-    if (this.worldDirty) await this.ctx.storage.put("worldBlocks", this.worldBlocks ?? {});
-    this.worldDirty = false;
-    this.worldSaveScheduled = false;
     const peers = this.getPeers().filter((peer) => peer.session.phase === "play" && peer.session.player);
     for (const peer of peers) {
       if (peer.session.pendingKeepAliveId !== null) continue;

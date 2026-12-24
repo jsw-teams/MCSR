@@ -42,6 +42,25 @@ test("admin commands persist maintenance/MOTD settings and an audit record", asy
   assert.equal(audit.events[0].actor, "test-operator");
 });
 
+test("concurrent admin updates serialize read-modify-write and retain every audit entry", async () => {
+  const env = makeEnv();
+  const updates = await Promise.all([
+    handleAdminRequest(adminRequest("/admin/v1/commands", {
+      method: "POST", body: JSON.stringify({ type: "maintenance", enabled: true })
+    }), env),
+    handleAdminRequest(adminRequest("/admin/v1/commands", {
+      method: "POST", body: JSON.stringify({ type: "motd", text: "Concurrent update" })
+    }), env)
+  ]);
+  assert.deepEqual(updates.map((response) => response.status), [200, 200]);
+  const status = await (await handleAdminRequest(adminRequest("/admin/v1/status"), env)).json();
+  assert.equal(status.settings.maintenance, true);
+  assert.equal(status.settings.motd, "Concurrent update");
+  const audit = await (await handleAdminRequest(adminRequest("/admin/v1/audit?limit=10"), env)).json();
+  assert.equal(audit.events.length, 2);
+  assert.deepEqual(new Set(audit.events.map((event) => event.action)), new Set(["maintenance:on", "motd:update"]));
+});
+
 test("admin API rejects unsupported commands and unsafe MOTD input", async () => {
   const env = makeEnv();
   const unsupported = await handleAdminRequest(adminRequest("/admin/v1/commands", {
@@ -130,9 +149,19 @@ function adminRequest(path, options = {}) {
 
 class MemoryStorage {
   values = new Map();
+  tail = Promise.resolve();
   async get(key) { return this.values.get(key); }
   async put(valueOrKey, value) {
     if (typeof valueOrKey === "string") this.values.set(valueOrKey, value);
     else for (const [key, item] of Object.entries(valueOrKey)) this.values.set(key, item);
+  }
+  transaction(callback) {
+    const result = this.tail.then(async () => {
+      const before = new Map(this.values);
+      try { return await callback(this); }
+      catch (error) { this.values = before; throw error; }
+    });
+    this.tail = result.catch(() => {});
+    return result;
   }
 }

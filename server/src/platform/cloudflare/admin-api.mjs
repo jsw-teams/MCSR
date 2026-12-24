@@ -82,48 +82,53 @@ export class McsrAdminStore {
     if (!command || typeof command !== "object" || Array.isArray(command)) {
       throw new TypeError("command must be an object");
     }
-    const current = await this.getState();
-    let settings;
-    let action;
-    if (command.type === "maintenance" && typeof command.enabled === "boolean") {
-      settings = { ...current, maintenance: command.enabled };
-      action = `maintenance:${command.enabled ? "on" : "off"}`;
-    } else if (command.type === "motd" && typeof command.text === "string") {
-      const text = command.text.trim();
-      if (text.length < 1 || text.length > 96 || /[\r\n\u0000-\u001f]/.test(text)) {
-        throw new TypeError("motd must be 1–96 printable characters");
+    return this.ctx.storage.transaction(async (txn) => {
+      const stored = await txn.get("settings") ?? {};
+      const current = { ...defaultSettings(), ...stored,
+        bannedPlayers: Array.isArray(stored.bannedPlayers) ? stored.bannedPlayers : [] };
+      let settings;
+      let action;
+      if (command.type === "maintenance" && typeof command.enabled === "boolean") {
+        settings = { ...current, maintenance: command.enabled };
+        action = `maintenance:${command.enabled ? "on" : "off"}`;
+      } else if (command.type === "motd" && typeof command.text === "string") {
+        const text = command.text.trim();
+        if (text.length < 1 || text.length > 96 || /[\r\n\u0000-\u001f]/.test(text)) {
+          throw new TypeError("motd must be 1–96 printable characters");
+        }
+        settings = { ...current, motd: text };
+        action = "motd:update";
+      } else if ((command.type === "ban" || command.type === "unban") && typeof command.username === "string") {
+        const username = normalizePlayerName(command.username).toLowerCase();
+        const bannedPlayers = new Set(current.bannedPlayers);
+        if (command.type === "ban") bannedPlayers.add(username);
+        else bannedPlayers.delete(username);
+        settings = { ...current, bannedPlayers: [...bannedPlayers].sort() };
+        action = `player:${command.type}`;
+      } else {
+        throw new TypeError("supported commands: maintenance, motd, ban, unban");
       }
-      settings = { ...current, motd: text };
-      action = "motd:update";
-    } else if ((command.type === "ban" || command.type === "unban") && typeof command.username === "string") {
-      const username = normalizePlayerName(command.username).toLowerCase();
-      const bannedPlayers = new Set(current.bannedPlayers);
-      if (command.type === "ban") bannedPlayers.add(username);
-      else bannedPlayers.delete(username);
-      settings = { ...current, bannedPlayers: [...bannedPlayers].sort() };
-      action = `player:${command.type}`;
-    } else {
-      throw new TypeError("supported commands: maintenance, motd, ban, unban");
-    }
 
-    settings.updatedAt = new Date().toISOString();
-    const details = command.type === "ban" || command.type === "unban"
-      ? { username: normalizePlayerName(command.username) }
-      : {};
-    const event = { at: settings.updatedAt, actor, action, ...details };
-    const audit = await this.ctx.storage.get("audit") ?? [];
-    audit.push(event);
-    await this.ctx.storage.put({ settings, audit: audit.slice(-500) });
-    return { ok: true, settings, event };
+      settings.updatedAt = new Date().toISOString();
+      const details = command.type === "ban" || command.type === "unban"
+        ? { username: normalizePlayerName(command.username) }
+        : {};
+      const event = { at: settings.updatedAt, actor, action, ...details };
+      const audit = await txn.get("audit") ?? [];
+      audit.push(event);
+      await txn.put({ settings, audit: audit.slice(-500) });
+      return { ok: true, settings, event };
+    });
   }
 
   async recordAction(action, actor = "admin-api", details = {}) {
-    const at = new Date().toISOString();
-    const event = { at, actor, action, ...details };
-    const audit = await this.ctx.storage.get("audit") ?? [];
-    audit.push(event);
-    await this.ctx.storage.put("audit", audit.slice(-500));
-    return event;
+    return this.ctx.storage.transaction(async (txn) => {
+      const event = { at: new Date().toISOString(), actor, action, ...details };
+      const audit = await txn.get("audit") ?? [];
+      audit.push(event);
+      await txn.put("audit", audit.slice(-500));
+      return event;
+    });
   }
 }
 
