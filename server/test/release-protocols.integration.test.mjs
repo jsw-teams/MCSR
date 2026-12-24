@@ -153,6 +153,43 @@ test("native TCP completes the Java 1.20.2 configuration exchange before enterin
   }
 });
 
+test("native TCP completes Java 1.20.3 and 1.20.4 protocol 765 configuration and play entry", async () => {
+  const aliases = javaReleaseData.protocols.filter((release) => release.protocol === 765)
+    .map((release) => release.version).sort((left, right) => left.localeCompare(right));
+  assert.deepEqual(aliases, ["1.20.3", "1.20.4"]);
+  assert.deepEqual(protocolRegistry.resolve("java", 765).releaseVersions, aliases);
+
+  for (const release of javaReleaseData.protocols.filter((item) => item.protocol === 765)) {
+    const server = createTcpServer({ host: "127.0.0.1", port: 0 });
+    await once(server, "listening");
+    const client = createConnection({ host: "127.0.0.1", port: server.address().port });
+    const reader = createFrameReader(client);
+    try {
+      await once(client, "connect");
+      client.write(concatAll(makeHandshake(765, 2), encodeFrame(concatAll(
+        Uint8Array.of(0), encodeString(`Java${release.version.replaceAll(".", "")}`),
+        deriveJava1201OfflineUuid(`Java${release.version.replaceAll(".", "")}`)
+      ))));
+      assert.equal(decodeVarInt(await reader.next(), 0).value, 2, `${release.version} receives Login Success`);
+      client.write(encodeFrame(Uint8Array.of(3)));
+      assert.deepEqual([decodeVarInt(await reader.next(), 0).value, decodeVarInt(await reader.next(), 0).value,
+        decodeVarInt(await reader.next(), 0).value], [5, 8, 2], `${release.version} receives 765 configuration packets`);
+      client.write(encodeFrame(Uint8Array.of(2)));
+      const packetIds = [];
+      for (let index = 0; index < 22; index++) packetIds.push(decodeVarInt(await reader.next(), 0).value);
+      assert.ok(packetIds.includes(0x29), `${release.version} receives Join Game`);
+      assert.equal(packetIds.filter((id) => id === 0x25).length, 9, `${release.version} receives nine chunks`);
+      assert.ok(packetIds.includes(0x0d), `${release.version} opens a chunk batch`);
+      assert.ok(packetIds.includes(0x0c), `${release.version} finishes a chunk batch`);
+      assert.ok(packetIds.includes(0x3e), `${release.version} receives initial position`);
+    } finally {
+      client.destroy();
+      server.close();
+      await once(server, "close");
+    }
+  }
+});
+
 test("native UDP RakNet query response formats every catalogued Bedrock protocol milestone", async () => {
   assert.equal(bedrockProtocolData.protocolMilestoneCount, bedrockProtocolData.protocolMilestones.length);
   assert.equal(bedrockProtocolData.protocolMilestones.length, 60);

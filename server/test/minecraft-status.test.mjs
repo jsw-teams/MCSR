@@ -187,6 +187,47 @@ test("routes Java 1.20.2 through login acknowledgement, configuration, and its o
   assert.equal(entities[0].health, 7);
 });
 
+test("routes Java 1.20.3 and 1.20.4 through their shifted configuration and interaction packet IDs", () => {
+  const entities = createJava1201WorldEntities();
+  const handshake = encodeFrame(concatAll(
+    encodeVarInt(0), encodeVarInt(765), encodeString("mcsr.local"), Uint8Array.of(0x63, 0xdd), encodeVarInt(2)
+  ));
+  let result = advanceSession(createSession(), handshake);
+  result = advanceSession(result.session, make1202LoginStart("Java1204Tester"), { entities });
+  assert.equal(result.close, false);
+  assert.equal(result.session.phase, "configuration-start");
+
+  result = advanceSession(result.session, encodeFrame(encodeVarInt(3)), { entities });
+  assert.equal(result.close, false);
+  assert.deepEqual(result.writes.map(readPacketId), [0x05, 0x08, 0x02]);
+
+  result = advanceSession(result.session, encodeFrame(encodeVarInt(2)), { entities });
+  assert.equal(result.close, false);
+  assert.equal(result.session.phase, "play");
+  assert.equal(result.session.player.protocolVersion, 765);
+  const packetIds = result.writes.map(readPacketId);
+  assert.ok(packetIds.includes(0x29), "protocol 765 Join Game packet is sent");
+  assert.equal(packetIds.filter((id) => id === 0x25).length, 9);
+  assert.ok(packetIds.includes(0x0d));
+  assert.ok(packetIds.includes(0x0c));
+
+  result = advanceSession(result.session, encodeFrame(concatAll(
+    encodeVarInt(0x13), encodeVarInt(entities[0].entityId), encodeVarInt(1), Uint8Array.of(0)
+  )), { entities });
+  assert.equal(result.close, false);
+  assert.ok(result.events.some((event) => event.type === "entity-hurt"),
+    "protocol 765 entity interaction reaches the shared authoritative entity handler");
+  assert.equal(entities[0].health, 7);
+
+  const moved = advanceSession(result.session, encodeFrame(concatAll(
+    encodeVarInt(0x17), encodeF64(2.5), encodeF64(65), encodeF64(-1.5), Uint8Array.of(1)
+  )), { entities });
+  assert.equal(moved.close, false);
+  assert.equal(moved.session.player.x, 2.5);
+  assert.equal(moved.session.player.z, -1.5);
+  assert.ok(moved.events.some((event) => event.type === "player-move"));
+});
+
 test("encodes Java 1.20.1 Join Game, feature flags, and health fields with protocol string/VarInt types", () => {
   const handshake = makeLoginHandshake();
   const login = advanceSession(advanceSession(createSession(), handshake).session,
@@ -422,12 +463,12 @@ test("rejects malformed play input and enforces online, banned, and full-room lo
 
 test("rejects unknown Java protocols explicitly instead of treating them as 1.20.1", () => {
   const handshake = encodeFrame(concatAll(
-    encodeVarInt(0), encodeVarInt(765), encodeString("mcsr.local"),
+    encodeVarInt(0), encodeVarInt(766), encodeString("mcsr.local"),
     Uint8Array.of(0x63, 0xdd), encodeVarInt(2)
   ));
   const result = advanceSession(createSession(), handshake);
   assert.equal(result.close, true);
-  assert.match(result.reason, /unsupported Java protocol 765/);
+  assert.match(result.reason, /unsupported Java protocol 766/);
 });
 
 test("keeps status reachable in maintenance mode and rejects new login sessions", () => {
@@ -561,6 +602,12 @@ function encodeFrame(payload) {
 function encodeString(value) {
   const bytes = new TextEncoder().encode(value);
   return concat(encodeVarInt(bytes.length), bytes);
+}
+
+function encodeF64(value) {
+  const bytes = new Uint8Array(8);
+  new DataView(bytes.buffer).setFloat64(0, value, false);
+  return bytes;
 }
 
 function encodeVarInt(value) {

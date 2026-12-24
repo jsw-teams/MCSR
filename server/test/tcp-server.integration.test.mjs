@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { createConnection } from "node:net";
 import { once } from "node:events";
 import { createTcpServer } from "../src/local/tcp-server.mjs";
-import { createJava1201ChunkPacket, encodeJava1201Position } from "../src/core/java-1_20_1-world.mjs";
+import {
+  createJava1201ChunkPacket,
+  deriveJava1201OfflineUuid,
+  encodeJava1201Position
+} from "../src/core/java-1_20_1-world.mjs";
 
 test("local native TCP adapter answers a Java 1.20.1 status exchange", async () => {
   const server = createTcpServer({
@@ -147,11 +151,67 @@ test("multiple TCP players share joins, movement, block changes, and the same ch
   }
 });
 
+test("protocol 765 native TCP clients place blocks and attack entities in a mixed-version room", async () => {
+  const server = createTcpServer({ host: "127.0.0.1", port: 0, options: { maxPlayers: 8 } });
+  await once(server, "listening");
+  const modern = await connectProtocol765(server.address().port, "Java1204Player");
+  const legacy = await connectLoggedIn(server.address().port, "Java1201Peer");
+  try {
+    const modernInitialIds = modern.initialFrames.map(readPacketId);
+    assert.ok(modernInitialIds.includes(0x52), "protocol 765 receives the shifted view-position packet");
+    assert.ok(modernInitialIds.includes(0x54), "protocol 765 receives the shifted spawn-position packet");
+    assert.equal(readPacketId(await modern.reader.next()), 0x3c, "protocol 765 player info update reaches the modern client");
+    assert.equal(readPacketId(await modern.reader.next()), 0x01, "protocol 765 player spawn reaches the modern client");
+    assert.equal(readPacketId(await legacy.reader.next()), 0x3a, "protocol 763 player info reaches the older client");
+    assert.equal(readPacketId(await legacy.reader.next()), 0x03, "protocol 763 player spawn reaches the older client");
+
+    modern.client.write(makeProtocol765CreativeSlotPacket(36, 1));
+    modern.client.write(makeProtocol765BlockPlacePacket(0, 64, 0, 1, 9));
+    assert.deepEqual([readPacketId(await modern.reader.next()), readPacketId(await modern.reader.next())], [0x05, 0x09],
+      "modern block placement receives its sequence acknowledgement and authoritative block update");
+    assert.equal(readPacketId(await legacy.reader.next()), 0x0a, "the block update is translated for the protocol 763 peer");
+    assert.ok(server.worldBlocks["0,65,0"] > 0, "the shared world contains the placed block");
+
+    legacy.client.write(makePositionPacket(17.5, 65, 0.5));
+    assert.equal(readPacketId(await modern.reader.next()), 0x6d,
+      "protocol 765 receives the shifted entity teleport packet for another player");
+    for (let index = 0; index < 7; index++) await legacy.reader.next();
+
+    modern.client.write(makeProtocol765EntityAttackPacket(server.worldEntities[0].entityId));
+    assert.deepEqual([readPacketId(await modern.reader.next()), readPacketId(await modern.reader.next())], [0x56, 0x1d],
+      "modern client receives authoritative sheep metadata and hurt status");
+    assert.deepEqual([readPacketId(await legacy.reader.next()), readPacketId(await legacy.reader.next())], [0x52, 0x1c],
+      "older client receives translated sheep metadata and hurt status");
+    assert.equal(server.worldEntities[0].health, 7);
+  } finally {
+    modern.client.destroy();
+    legacy.client.destroy();
+    server.close();
+    await once(server, "close");
+  }
+});
+
 async function connectLoggedIn(serverPort, username) {
   const client = createConnection({ host: "127.0.0.1", port: serverPort });
   const reader = createFrameReader(client);
   await once(client, "connect");
   client.write(concat(makeHandshake(2), makeLoginStart(username)));
+  const initialFrames = [];
+  for (let index = 0; index < 22; index++) initialFrames.push(await reader.next());
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol765(serverPort, username) {
+  const client = createConnection({ host: "127.0.0.1", port: serverPort });
+  const reader = createFrameReader(client);
+  await once(client, "connect");
+  client.write(concatAll(
+    makeHandshake(2, 765), makeLoginStart(username, deriveJava1201OfflineUuid(username))
+  ));
+  assert.equal(readPacketId(await reader.next()), 2, "protocol 765 Login Success");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  assert.deepEqual([readPacketId(await reader.next()), readPacketId(await reader.next()), readPacketId(await reader.next())], [5, 8, 2]);
+  client.write(encodeFrame(Uint8Array.of(2)));
   const initialFrames = [];
   for (let index = 0; index < 22; index++) initialFrames.push(await reader.next());
   return { client, reader, initialFrames };
@@ -199,6 +259,24 @@ function makeBlockPlacePacket(x, y, z, face, sequence) {
     encodeVarInt(0), position, encodeVarInt(face), new Uint8Array(12),
     Uint8Array.of(0), encodeVarInt(sequence)
   )));
+}
+
+function makeProtocol765CreativeSlotPacket(slot, itemId) {
+  return encodeFrame(concat(encodeVarInt(0x2f), concatAll(
+    Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff, 1), encodeVarInt(itemId)
+  )));
+}
+
+function makeProtocol765BlockPlacePacket(x, y, z, face, sequence) {
+  const position = new Uint8Array(8);
+  new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
+  return encodeFrame(concat(encodeVarInt(0x35), concatAll(
+    encodeVarInt(0), position, encodeVarInt(face), new Uint8Array(12), Uint8Array.of(0), encodeVarInt(sequence)
+  )));
+}
+
+function makeProtocol765EntityAttackPacket(entityId) {
+  return encodeFrame(concat(encodeVarInt(0x13), concatAll(encodeVarInt(entityId), encodeVarInt(1), Uint8Array.of(0))));
 }
 
 function createFrameReader(socket) {
@@ -261,14 +339,14 @@ function readFrame(socket) {
   });
 }
 
-function makeHandshake(intent = 1) {
+function makeHandshake(intent = 1, protocol = 763) {
   const host = new TextEncoder().encode("mcsr.local");
-  const payload = Uint8Array.of(0, 0xfb, 0x05, host.length, ...host, 0x63, 0xdd, intent);
-  return concat(Uint8Array.of(payload.length), payload);
+  return encodeFrame(concatAll(encodeVarInt(0), encodeVarInt(protocol), encodeVarInt(host.length), host,
+    Uint8Array.of(0x63, 0xdd), encodeVarInt(intent)));
 }
 
-function makeLoginStart(username) {
-  return encodeFrame(concat(encodeVarInt(0), encodeString(username)));
+function makeLoginStart(username, uuid = null) {
+  return encodeFrame(concatAll(encodeVarInt(0), encodeString(username), ...(uuid ? [uuid] : [])));
 }
 
 function encodeFrame(payload) {

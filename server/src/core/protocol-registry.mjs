@@ -46,6 +46,13 @@ protocolRegistry.register({
   releaseVersions: ["1.20.2"],
   transports: ["tcp", "websocket"],
 });
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "1.20.4",
+  protocolVersion: 765,
+  releaseVersions: ["1.20.3", "1.20.4"],
+  transports: ["tcp", "websocket"],
+});
 
 function validateAdapter(adapter) {
   if (!adapter || typeof adapter !== "object") throw new TypeError("adapter must be an object");

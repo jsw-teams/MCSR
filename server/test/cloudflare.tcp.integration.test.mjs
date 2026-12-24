@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { createConnection } from "node:net";
 import { once } from "node:events";
 import { WebSocket } from "ws";
-import { createJava1201ChunkPacket, encodeJava1201Position } from "../src/core/java-1_20_1-world.mjs";
+import {
+  createJava1201ChunkPacket,
+  deriveJava1201OfflineUuid,
+  encodeJava1201Position
+} from "../src/core/java-1_20_1-world.mjs";
 
 const tcpPort = Number.parseInt(process.env.MCSR_TCP_PORT ?? "", 10);
 const httpPort = Number.parseInt(process.env.MCSR_HTTP_PORT ?? "", 10);
@@ -89,6 +93,40 @@ test("Wrangler native TCP and WebSocket clients share one Durable Object multipl
   }
 });
 
+test("Durable Object routes protocol 765 mixed-version movement, block edits, and entity state", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const modern = await connectProtocol765(tcpPort, "DoJava1204");
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201");
+  try {
+    assert.equal(readPacketId(await modern.reader.next()), 0x3c, "protocol 765 receives the 763 peer list entry");
+    assert.equal(readPacketId(await modern.reader.next()), 0x01, "protocol 765 receives the 763 peer entity");
+    assert.equal(readPacketId(await legacy.reader.next()), 0x3a, "protocol 763 receives the 765 peer list entry");
+    assert.equal(readPacketId(await legacy.reader.next()), 0x03, "protocol 763 receives the 765 peer entity");
+
+    modern.client.write(makePositionPacketWithId(2.5, 65, 0.5, 0x17));
+    assert.equal(readPacketId(await legacy.reader.next()), 0x68, "protocol 763 receives protocol 765 movement");
+
+    modern.client.write(makeProtocol765CreativeSlotPacket(36, 1));
+    modern.client.write(makeProtocol765BlockPlacePacket(1, 64, 0, 1, 41));
+    assert.deepEqual([readPacketId(await modern.reader.next()), readPacketId(await modern.reader.next())], [0x05, 0x09]);
+    assert.equal(readPacketId(await legacy.reader.next()), 0x0a, "protocol 763 gets the translated block update");
+
+    modern.client.write(makeProtocol765EntityAttackPacket(0x7fff0001));
+    assert.deepEqual([readPacketId(await modern.reader.next()), readPacketId(await modern.reader.next())], [0x56, 0x1d]);
+    assert.deepEqual([readPacketId(await legacy.reader.next()), readPacketId(await legacy.reader.next())], [0x52, 0x1c]);
+
+    modern.client.destroy();
+    assert.deepEqual([readPacketId(await legacy.reader.next()), readPacketId(await legacy.reader.next())], [0x39, 0x3e],
+      "Durable Object removes the closed protocol 765 player before this test exits");
+    legacy.client.destroy();
+    await waitForPlayersAbsent(["DoJava1204", "DoJava1201"]);
+  } finally {
+    modern.client.destroy();
+    legacy.client.destroy();
+  }
+});
+
 test("Durable Object alarms send and validate keep-alives on native TCP and WebSocket", {
   skip: !Number.isInteger(tcpPort) || !Number.isInteger(httpPort)
 }, async () => {
@@ -99,7 +137,11 @@ test("Durable Object alarms send and validate keep-alives on native TCP and WebS
     const wsReader = createWebSocketFrameReader(ws);
     ws.send(makeHandshake(2));
     ws.send(makeLoginStart("AlarmWsPlayer"));
-    for (let index = 0; index < 22; index++) await wsReader.next();
+    for (let index = 0; index < 64; index++) {
+      const frame = await wsReader.next();
+      if (readPacketId(frame) === 0x3c) break;
+      if (index === 63) throw new Error("initial WebSocket player position packet was not received");
+    }
     await expectPacketId(tcp.reader, tcp.client, 0x3a, "TCP player-list entry");
     await expectPacketId(tcp.reader, tcp.client, 0x03, "TCP player entity");
     await expectPacketId(wsReader, ws, 0x3a, "WebSocket player-list entry");
@@ -165,6 +207,20 @@ async function postAdmin(body) {
   return response.json();
 }
 
+async function waitForPlayersAbsent(usernames) {
+  if (!adminUrl || !adminToken) return;
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const response = await fetch(`${adminUrl}/admin/v1/players`, {
+      headers: { authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(response.status, 200);
+    const players = new Set((await response.json()).players.map((player) => player.username));
+    if (usernames.every((username) => !players.has(username))) return;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  assert.fail(`Durable Object retained disconnected players: ${usernames.join(", ")}`);
+}
+
 async function connectAndExpectClose(port, username) {
   const client = createConnection({ host: "127.0.0.1", port });
   await once(client, "connect");
@@ -179,7 +235,31 @@ async function connectLoggedIn(port, username) {
   await once(client, "connect");
   client.write(concat(makeHandshake(2), makeLoginStart(username)));
   const initialFrames = [];
-  for (let index = 0; index < 22; index++) initialFrames.push(await reader.next());
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === 0x3c) break;
+    if (index === 63) throw new Error("initial Java 1.20.1 position packet was not received");
+  }
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol765(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 765), makeLoginStart(username, deriveJava1201OfflineUuid(username))));
+  assert.equal(readPacketId(await reader.next()), 2, "protocol 765 Login Success");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  assert.deepEqual([readPacketId(await reader.next()), readPacketId(await reader.next()), readPacketId(await reader.next())], [5, 8, 2]);
+  client.write(encodeFrame(Uint8Array.of(2)));
+  const initialFrames = [];
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === 0x3e) break;
+    if (index === 63) throw new Error("initial protocol 765 position packet was not received");
+  }
   return { client, reader, initialFrames };
 }
 
@@ -245,23 +325,27 @@ function encodeInt64(value) {
   return bytes;
 }
 
-function makeHandshake(intent) {
-  return encodeFrame(concat(encodeVarInt(0), encodeVarInt(763), encodeString("mcsr.local"),
+function makeHandshake(intent, protocol = 763) {
+  return encodeFrame(concat(encodeVarInt(0), encodeVarInt(protocol), encodeString("mcsr.local"),
     Uint8Array.of(0x63, 0xdd), encodeVarInt(intent)));
 }
 
-function makeLoginStart(username) {
-  return encodeFrame(concat(encodeVarInt(0), encodeString(username)));
+function makeLoginStart(username, uuid = null) {
+  return encodeFrame(concat(encodeVarInt(0), encodeString(username), ...(uuid ? [uuid] : [])));
 }
 
 function makePositionPacket(x, y, z) {
+  return makePositionPacketWithId(x, y, z, 0x14);
+}
+
+function makePositionPacketWithId(x, y, z, packetId) {
   const body = new Uint8Array(25);
   const view = new DataView(body.buffer);
   view.setFloat64(0, x, false);
   view.setFloat64(8, y, false);
   view.setFloat64(16, z, false);
   body[24] = 1;
-  return encodeFrame(concat(encodeVarInt(0x14), body));
+  return encodeFrame(concat(encodeVarInt(packetId), body));
 }
 
 function makeBlockDigPacket(x, y, z) {
@@ -283,6 +367,24 @@ function makeBlockPlacePacket(x, y, z, face, sequence) {
     encodeVarInt(0), position, encodeVarInt(face), new Uint8Array(12),
     Uint8Array.of(0), encodeVarInt(sequence)
   )));
+}
+
+function makeProtocol765CreativeSlotPacket(slot, itemId) {
+  return encodeFrame(concat(encodeVarInt(0x2f), concat(
+    Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff, 1), encodeVarInt(itemId)
+  )));
+}
+
+function makeProtocol765BlockPlacePacket(x, y, z, face, sequence) {
+  const position = new Uint8Array(8);
+  new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
+  return encodeFrame(concat(encodeVarInt(0x35), concat(
+    encodeVarInt(0), position, encodeVarInt(face), new Uint8Array(12), Uint8Array.of(0), encodeVarInt(sequence)
+  )));
+}
+
+function makeProtocol765EntityAttackPacket(entityId) {
+  return encodeFrame(concat(encodeVarInt(0x13), concat(encodeVarInt(entityId), encodeVarInt(1), Uint8Array.of(0))));
 }
 
 function encodeFrame(payload) { return concat(encodeVarInt(payload.length), payload); }

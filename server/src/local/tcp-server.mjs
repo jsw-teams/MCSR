@@ -13,7 +13,8 @@ import {
   createJava1201BlockChangePacket,
   createJava1202NamedPlayerSpawnPacket,
   createJava1202PlayerInfoAddPacket,
-  translateJava1201PacketTo764
+  translateJava1201PacketTo764,
+  translateJava1201PacketTo765
 } from "../core/java-1_20_1-world.mjs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -197,15 +198,16 @@ export function createTcpServer({ host = "127.0.0.1", port = 25565, options = de
 }
 
 function translateForPeer(packet, peer) {
+  if (peer.session.protocolVersion === 765) return translateJava1201PacketTo765(packet);
   return peer.session.protocolVersion === 764 ? translateJava1201PacketTo764(packet) : packet;
 }
 
 function playerInfoPacket(player, protocolVersion) {
-  return protocolVersion === 764 ? createJava1202PlayerInfoAddPacket(player) : createJava1201PlayerInfoAddPacket(player);
+  return protocolVersion >= 764 ? createJava1202PlayerInfoAddPacket(player) : createJava1201PlayerInfoAddPacket(player);
 }
 
 function playerSpawnPacket(player, protocolVersion) {
-  return protocolVersion === 764 ? createJava1202NamedPlayerSpawnPacket(player) : createJava1201NamedPlayerSpawnPacket(player);
+  return protocolVersion >= 764 ? createJava1202NamedPlayerSpawnPacket(player) : createJava1201NamedPlayerSpawnPacket(player);
 }
 
 function readPacketId(frame) {

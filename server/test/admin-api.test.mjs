@@ -12,10 +12,11 @@ test("admin API requires a configured bearer token and reports exact protocol ad
   const response = await handleAdminRequest(adminRequest("/admin/v1/protocols"), env);
   assert.equal(response.status, 200);
   const result = await response.json();
-  assert.equal(result.adapters.length, 2);
+  assert.equal(result.adapters.length, 3);
   assert.equal(result.adapters[0].gameVersion, "1.20.1");
   assert.deepEqual(result.adapters[0].releaseVersions, ["1.20", "1.20.1"]);
   assert.equal(result.adapters[1].gameVersion, "1.20.2");
+  assert.equal(result.adapters[2].gameVersion, "1.20.4");
 });
 
 test("admin commands persist maintenance/MOTD settings and an audit record", async () => {

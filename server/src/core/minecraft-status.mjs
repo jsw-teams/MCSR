@@ -4,14 +4,26 @@ import {
   createJava1201ChunkWindow,
   createJava1201LoginPackets,
   createJava1202ConfigurationPackets,
+  createJava1203ConfigurationPackets,
   decodeJava1201Position,
   encodeJava1201Position,
   java1201BlockStateForItem,
-  translateJava1201PacketTo764
+  translateJava1201PacketTo764,
+  translateJava764PacketTo765,
+  translateJava1201PacketTo765
 } from "./java-1_20_1-world.mjs";
 
 const MAX_FRAME_BYTES = 8 * 1024;
 const MAX_PENDING_BYTES = 8 * 1024;
+const CONFIGURATION_PROTOCOLS = new Set([764, 765]);
+const SERVERBOUND_764_IDS = new Map([
+  [0x08, 0x07], [0x09, 0x08], [0x12, 0x10], [0x14, 0x12], [0x16, 0x14], [0x17, 0x15],
+  [0x18, 0x16], [0x19, 0x17], [0x20, 0x1d], [0x2b, 0x28], [0x2e, 0x2b], [0x34, 0x31]
+]);
+const SERVERBOUND_765_IDS = new Map([
+  [0x09, 0x08], [0x13, 0x10], [0x15, 0x12], [0x17, 0x14], [0x18, 0x15],
+  [0x19, 0x16], [0x21, 0x1d], [0x2c, 0x28], [0x2f, 0x2b], [0x35, 0x31]
+]);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -37,7 +49,7 @@ export function issueKeepAlive(previous, id) {
   const payload = new Uint8Array(8);
   new DataView(payload.buffer).setBigInt64(0, id, false);
   session.pendingKeepAliveId = id.toString();
-  return { session, packet: encodePacket(session.protocolVersion === 764 ? 0x24 : 0x23, payload) };
+  return { session, packet: encodePacket(CONFIGURATION_PROTOCOLS.has(session.protocolVersion) ? 0x24 : 0x23, payload) };
 }
 
 export function advanceSession(previous, chunk, options = {}) {
@@ -113,7 +125,7 @@ export function advanceSession(previous, chunk, options = {}) {
         if (Array.isArray(options.bannedPlayers) && options.bannedPlayers.includes(login.username.toLowerCase())) {
           return closeResult(next, "this player is banned from the server");
         }
-        if (next.protocolVersion === 764) {
+        if (CONFIGURATION_PROTOCOLS.has(next.protocolVersion)) {
           next.loginUsername = login.username;
           const identity = createJava1201LoginPackets(login.username);
           output.push(encodePacket(2, encodeLoginSuccess(identity.uuid, login.username)));
@@ -136,16 +148,18 @@ export function advanceSession(previous, chunk, options = {}) {
       }
 
       if (next.phase === "configuration-start") {
-        if (next.protocolVersion !== 764 || packet.value !== 3 || body.byteLength !== 0) {
-          throw new Error("expected Java 1.20.2 login acknowledgement");
+        if (!CONFIGURATION_PROTOCOLS.has(next.protocolVersion) || packet.value !== 3 || body.byteLength !== 0) {
+          throw new Error("expected Java 1.20.2+ login acknowledgement");
         }
-        output.push(...createJava1202ConfigurationPackets());
+        output.push(...(next.protocolVersion === 765
+          ? createJava1203ConfigurationPackets()
+          : createJava1202ConfigurationPackets()));
         next.phase = "configuration";
         continue;
       }
 
       if (next.phase === "configuration") {
-        if (next.protocolVersion !== 764) throw new Error("invalid protocol configuration state");
+        if (!CONFIGURATION_PROTOCOLS.has(next.protocolVersion)) throw new Error("invalid protocol configuration state");
         if (packet.value === 0 || packet.value === 1 || packet.value === 3 || packet.value === 4 || packet.value === 5) continue;
         if (packet.value !== 2 || body.byteLength !== 0) throw new Error("expected finish configuration acknowledgement");
         const joined = createJava1201LoginPackets(next.loginUsername, {
@@ -154,17 +168,23 @@ export function advanceSession(previous, chunk, options = {}) {
           entities: options.entities,
           spawnYaw: options.spawnYaw,
           spawnPitch: options.spawnPitch,
-          protocolVersion: 764
+          protocolVersion: next.protocolVersion
         });
         next.player = joined.player;
         next.phase = "play";
-        output.push(...joined.packets);
+        output.push(...(next.protocolVersion === 765
+          ? joined.packets.map(translateJava764PacketTo765)
+          : joined.packets));
         events.push({ type: "player-join", player: { ...joined.player, loadedChunks: undefined, worldBlocks: undefined, hotbar: undefined } });
         continue;
       }
 
       if (next.phase === "play") {
-        const packetId = next.protocolVersion === 764 ? map764ServerboundPacket(packet.value) : packet.value;
+        const packetId = next.protocolVersion === 764
+          ? map764ServerboundPacket(packet.value)
+          : next.protocolVersion === 765
+            ? map765ServerboundPacket(packet.value)
+            : packet.value;
         // The opt-in local acceptance harness records packet numbers only (never
         // packet bodies) so a failed interaction can be distinguished from a
         // client-input/focus problem without logging player message contents.
@@ -172,7 +192,9 @@ export function advanceSession(previous, chunk, options = {}) {
           events.push({ type: "protocol-trace", packetId, username: next.player?.username });
         }
         const writes = advancePlayPacket(next, packetId, body, events, options);
-        output.push(...(next.protocolVersion === 764 ? writes.map(translateJava1201PacketTo764) : writes));
+        output.push(...(CONFIGURATION_PROTOCOLS.has(next.protocolVersion)
+          ? writes.map(next.protocolVersion === 765 ? translateJava1201PacketTo765 : translateJava1201PacketTo764)
+          : writes));
         continue;
       }
 
@@ -252,11 +274,11 @@ function normalizeSession(session) {
 }
 
 function map764ServerboundPacket(packetId) {
-  const ids = new Map([
-    [0x08, 0x07], [0x09, 0x08], [0x12, 0x10], [0x14, 0x12], [0x16, 0x14], [0x17, 0x15],
-    [0x18, 0x16], [0x19, 0x17], [0x20, 0x1d], [0x2b, 0x28], [0x2e, 0x2b], [0x34, 0x31]
-  ]);
-  return ids.get(packetId) ?? packetId;
+  return SERVERBOUND_764_IDS.get(packetId) ?? packetId;
+}
+
+function map765ServerboundPacket(packetId) {
+  return SERVERBOUND_765_IDS.get(packetId) ?? packetId;
 }
 
 function normalizePlayer(player) {
@@ -281,7 +303,7 @@ function readLoginStart(bytes, protocolVersion) {
   const username = readString(bytes, 0, 16);
   if (!/^[A-Za-z0-9_]{1,16}$/.test(username.value)) throw new Error("invalid offline username");
   const remaining = bytes.byteLength - username.next;
-  const validUuid = protocolVersion === 764 ? remaining === 16 :
+  const validUuid = CONFIGURATION_PROTOCOLS.has(protocolVersion) ? remaining === 16 :
     remaining === 0 || (remaining === 1 && bytes[username.next] === 0) ||
       (remaining === 17 && bytes[username.next] === 1);
   if (!validUuid) {
@@ -458,7 +480,7 @@ function updatePlayerChunks(player) {
   const viewPosition = new Uint8Array(encodeVarInt(centerX).byteLength + encodeVarInt(centerZ).byteLength);
   viewPosition.set(encodeVarInt(centerX), 0);
   viewPosition.set(encodeVarInt(centerZ), encodeVarInt(centerX).byteLength);
-  const biomeId = player.protocolVersion === 764 ? 39 : 0;
+  const biomeId = CONFIGURATION_PROTOCOLS.has(player.protocolVersion) ? 39 : 0;
   const window = createJava1201ChunkWindow(centerX, centerZ, retained, player.worldBlocks, biomeId);
   player.loadedChunks = window.loadedKeys;
   return [encodePacket(0x4e, viewPosition), ...writes, ...window.writes];

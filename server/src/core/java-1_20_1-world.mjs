@@ -24,6 +24,13 @@ const DOUBLE_REGISTRY_FIELDS = new Set([
   "minecraft:worldgen/biome.effects.mood_sound.offset"
 ]);
 const LONG_REGISTRY_FIELDS = new Set(["minecraft:dimension_type.fixed_time"]);
+const CONFIGURATION_PROTOCOLS = new Set([764, 765]);
+const PROTOCOL_765_PACKET_IDS = new Map([
+  [0x50, 0x52], // update view position
+  [0x52, 0x54], // spawn position
+  [0x54, 0x56], // entity metadata
+  [0x6b, 0x6d]  // entity teleport
+]);
 const cachedFlatChunkTails = new Map();
 const cachedInitialChunks = new Map();
 
@@ -66,12 +73,12 @@ export function createJava1201LoginPackets(username, options = {}) {
     encodePacket(0x4e, encodeChunkCoordinates(0, 0)),
     encodePacket(0x4f, encodeVarInt(2)),
     encodePacket(0x5c, encodeVarInt(2)),
-    ...initialChunks(worldBlocks, protocolVersion === 764 ? 39 : 0),
+    ...initialChunks(worldBlocks, CONFIGURATION_PROTOCOLS.has(protocolVersion) ? 39 : 0),
     ...(options.entities ?? []).filter((entity) => entity.alive !== false)
       .flatMap(createJava1201SheepSpawnPackets),
     encodePacket(0x3c, encodeInitialPosition(spawnYaw, spawnPitch))
   ];
-  const packets = protocolVersion === 764
+  const packets = CONFIGURATION_PROTOCOLS.has(protocolVersion)
     ? addJava1202ChunkBatch(packets763.filter((packet) => readEncodedPacketId(packet) !== 0x6b)
       .map((packet) => translateJava1201PacketTo764(packet, entityId)))
     : packets763;
@@ -92,6 +99,14 @@ function addJava1202ChunkBatch(packets) {
 }
 
 export function createJava1202ConfigurationPackets() {
+  return createModernConfigurationPackets(7);
+}
+
+export function createJava1203ConfigurationPackets() {
+  return createModernConfigurationPackets(8);
+}
+
+function createModernConfigurationPackets(featureFlagsPacketId) {
   const codec = encodeDimensionRegistry(networkRegistryData764);
   // Configuration Registry Data uses an unnamed NBT compound root.
   const anonymousCodec = new Uint8Array(codec.byteLength - 2);
@@ -99,7 +114,7 @@ export function createJava1202ConfigurationPackets() {
   anonymousCodec.set(codec.subarray(3), 1);
   return [
     encodePacket(0x05, anonymousCodec),
-    encodePacket(0x07, encodeFeatureFlags()),
+    encodePacket(featureFlagsPacketId, encodeFeatureFlags()),
     encodePacket(0x02, new Uint8Array(0))
   ];
 }
@@ -399,6 +414,18 @@ export function translateJava1201PacketTo764(frame, entityId = 1) {
   if (packetId === 0x03) return encodePacket(0x01, encodeJava1202PlayerSpawn(body));
   if (packetId === 0x24) return encodePacket(mappedId, removeNbtRootName(body, 8));
   return encodePacket(mappedId, body);
+}
+
+/** Translate the shared 1.20.1 packet representation to Java protocol 765. */
+export function translateJava1201PacketTo765(frame, entityId = 1) {
+  return translateJava764PacketTo765(translateJava1201PacketTo764(frame, entityId));
+}
+
+export function translateJava764PacketTo765(frame) {
+  const length = readVarIntAt(frame, 0);
+  const encodedId = readVarIntAt(frame, length.next);
+  const packetId = encodedId.value;
+  return encodePacket(PROTOCOL_765_PACKET_IDS.get(packetId) ?? packetId, frame.subarray(encodedId.next));
 }
 
 function removeNbtRootName(body, offset) {
