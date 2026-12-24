@@ -93,7 +93,9 @@ try {
 }
 
 async function runNodeTests({ httpPort, tcpPort, udpPort, adminToken }) {
-  const child = spawn(process.execPath, ["--test", "--test-concurrency=1"], {
+  const testArgs = ["--test", "--test-concurrency=1"];
+  if (process.env.MCSR_TEST_NAME_PATTERN) testArgs.push("--test-name-pattern", process.env.MCSR_TEST_NAME_PATTERN);
+  const child = spawn(process.execPath, testArgs, {
     cwd: serverRoot,
     env: {
       ...process.env,

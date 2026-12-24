@@ -12,11 +12,30 @@ test("admin API requires a configured bearer token and reports exact protocol ad
   const response = await handleAdminRequest(adminRequest("/admin/v1/protocols"), env);
   assert.equal(response.status, 200);
   const result = await response.json();
-  assert.equal(result.adapters.length, 3);
-  assert.equal(result.adapters[0].gameVersion, "1.20.1");
-  assert.deepEqual(result.adapters[0].releaseVersions, ["1.20", "1.20.1"]);
-  assert.equal(result.adapters[1].gameVersion, "1.20.2");
-  assert.equal(result.adapters[2].gameVersion, "1.20.4");
+  assert.equal(result.adapters.length, 18);
+  assert.equal(result.adapters[0].gameVersion, "1.19.4");
+  assert.equal(result.adapters[1].gameVersion, "1.20.1");
+  assert.deepEqual(result.adapters[1].releaseVersions, ["1.20", "1.20.1"]);
+  assert.equal(result.adapters[2].gameVersion, "1.20.2");
+  assert.equal(result.adapters[3].gameVersion, "1.20.4");
+  assert.equal(result.adapters[4].gameVersion, "1.20.6");
+  assert.deepEqual(result.adapters[4].releaseVersions, ["1.20.5", "1.20.6"]);
+  assert.equal(result.adapters[5].gameVersion, "1.21.1");
+  assert.deepEqual(result.adapters[5].releaseVersions, ["1.21", "1.21.1"]);
+  assert.equal(result.adapters[6].gameVersion, "1.21.3");
+  assert.deepEqual(result.adapters[6].releaseVersions, ["1.21.2", "1.21.3"]);
+  assert.equal(result.adapters[7].gameVersion, "1.21.4");
+  assert.deepEqual(result.adapters[7].releaseVersions, ["1.21.4"]);
+  assert.equal(result.adapters[8].gameVersion, "1.21.5");
+  assert.deepEqual(result.adapters[8].releaseVersions, ["1.21.5"]);
+  assert.equal(result.adapters[9].gameVersion, "1.21.6");
+  assert.deepEqual(result.adapters[9].releaseVersions, ["1.21.6"]);
+  assert.equal(result.adapters[10].gameVersion, "1.21.8");
+  assert.deepEqual(result.adapters[10].releaseVersions, ["1.21.7", "1.21.8"]);
+  assert.equal(result.adapters[11].gameVersion, "1.21.10");
+  assert.deepEqual(result.adapters[11].releaseVersions, ["1.21.9", "1.21.10"]);
+  assert.equal(result.adapters[12].gameVersion, "1.21.11");
+  assert.deepEqual(result.adapters[12].releaseVersions, ["1.21.11"]);
 });
 
 test("admin commands persist maintenance/MOTD settings and an audit record", async () => {

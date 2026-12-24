@@ -45,7 +45,7 @@ Build and install the Fabric 1.20.1 client mod as described in [`client-mod/READ
 }
 ```
 
-Add `mcsr.local` to the Minecraft multiplayer list. The supported game protocol is Java 1.20/1.20.1 (protocol 763), using offline-mode usernames. This modded WebSocket path does not translate game protocol packets.
+Add `mcsr.local` to the Minecraft multiplayer list. The WebSocket bridge runs inside the Java 1.20.1 client and forwards its protocol 763 byte stream without translating it. Public native TCP ingress uses the server adapters registered for Java protocols 762–779. The current login accepts offline-mode usernames.
 
 ## 4. Configure public native TCP and UDP ingress
 
@@ -62,7 +62,7 @@ Spectrum Worker-origin support is in public beta and has separate zone and subsc
 
 ## What this deploy does not establish
 
-A successful Worker deployment verifies publication, not Minecraft release compatibility or production capacity. Java protocol 763 is the only implemented gameplay protocol. The UDP path answers a legacy RakNet server-list query and does not log Bedrock players in. The Java login currently accepts offline usernames. Public online-mode identity, Bedrock gameplay/NetherNet, other Java release play paths, cloud latency, abuse handling, backups, and a free-tier cost envelope require separate implementation and measurement. The compatibility matrix records the tested protocol scope.
+A successful Worker deployment verifies publication, not production capacity. The Java native TCP adapters currently cover protocols 762–779, with synthetic integration coverage for each adapter; the recorded Mojang desktop-client runs cover selected releases as listed in the compatibility matrix. The UDP path answers a legacy RakNet server-list query and does not log Bedrock players in. The Java login currently accepts offline usernames. Public online-mode identity, Bedrock gameplay/NetherNet, cloud latency, abuse handling, backups, and a free-tier cost envelope require implementation and measurement. The compatibility matrix records the tested protocol scope and evidence type.
 
 ## Manual deployment from a terminal
 

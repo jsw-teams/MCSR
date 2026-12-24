@@ -25,8 +25,7 @@ test("Cloudflare admin API persists settings and audit events behind bearer auth
     assert.equal(liveStatus.description.text, "MCSR live admin test");
 
     const protocols = await adminGet("/admin/v1/protocols");
-    assert.equal(protocols.adapters[0].edition, "java");
-    assert.equal(protocols.adapters[0].protocolVersion, 763);
+    assert.ok(protocols.adapters.some((adapter) => adapter.edition === "java" && adapter.protocolVersion === 763));
 
     const audit = await adminGet("/admin/v1/audit?limit=10");
     assert.ok(audit.events.some((event) => event.action === "maintenance:on"));

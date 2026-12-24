@@ -34,6 +34,12 @@ export const protocolRegistry = new ProtocolRegistry();
 
 protocolRegistry.register({
   edition: "java",
+  gameVersion: "1.19.4",
+  protocolVersion: 762,
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
   gameVersion: "1.20.1",
   protocolVersion: 763,
   releaseVersions: ["1.20", "1.20.1"],
@@ -51,6 +57,104 @@ protocolRegistry.register({
   gameVersion: "1.20.4",
   protocolVersion: 765,
   releaseVersions: ["1.20.3", "1.20.4"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "1.20.6",
+  protocolVersion: 766,
+  releaseVersions: ["1.20.5", "1.20.6"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "1.21.1",
+  protocolVersion: 767,
+  releaseVersions: ["1.21", "1.21.1"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "1.21.3",
+  protocolVersion: 768,
+  releaseVersions: ["1.21.2", "1.21.3"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "1.21.4",
+  protocolVersion: 769,
+  releaseVersions: ["1.21.4"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "1.21.5",
+  protocolVersion: 770,
+  releaseVersions: ["1.21.5"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "1.21.6",
+  protocolVersion: 771,
+  releaseVersions: ["1.21.6"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "1.21.8",
+  protocolVersion: 772,
+  releaseVersions: ["1.21.7", "1.21.8"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "1.21.10",
+  protocolVersion: 773,
+  releaseVersions: ["1.21.9", "1.21.10"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "1.21.11",
+  protocolVersion: 774,
+  releaseVersions: ["1.21.11"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "26.1.2",
+  protocolVersion: 775,
+  releaseVersions: ["26.1", "26.1.1", "26.1.2"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "26.2",
+  protocolVersion: 776,
+  releaseVersions: ["26.2"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "26.3",
+  protocolVersion: 777,
+  releaseVersions: ["26.3"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "26.4",
+  protocolVersion: 778,
+  releaseVersions: ["26.4"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
+  gameVersion: "26.4.1",
+  protocolVersion: 779,
+  releaseVersions: ["26.4.1"],
   transports: ["tcp", "websocket"],
 });
 

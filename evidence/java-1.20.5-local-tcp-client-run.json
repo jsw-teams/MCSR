@@ -1,0 +1,42 @@
+{
+  "recordedAt": "2026-12-24T17:44:45Z",
+  "edition": "Java Edition",
+  "release": "1.20.5",
+  "protocol": 766,
+  "transport": "local native TCP loopback",
+  "client": "Mojang 1.20.5 game client with Fabric test probe",
+  "sandbox": "single Windows Sandbox instance",
+  "player": "Player989",
+  "checks": [
+    {
+      "action": "join",
+      "result": "entered play and received generated world"
+    },
+    {
+      "action": "place stone",
+      "position": "1,65,0",
+      "clientObserved": "stone",
+      "serverStateId": 1,
+      "result": "pass"
+    },
+    {
+      "action": "break stone",
+      "position": "1,65,0",
+      "clientObserved": "air",
+      "serverStateId": 0,
+      "result": "pass"
+    }
+  ],
+  "fullTestSuite": {
+    "command": "npm test",
+    "passed": 64,
+    "failed": 0
+  },
+  "recording": {
+    "file": "java-1.20.5-local-tcp-client-window.mp4",
+    "durationSeconds": 180,
+    "frames": 180,
+    "sha256": "b4fb8e807bd42609812ad093e414fe4afedd48c605fa3a2db59f13c589b92bd2",
+    "description": "Client-window capture recorded while the 1.20.5 player remained connected after the place/break checks; interaction state assertions are in this manifest."
+  }
+}

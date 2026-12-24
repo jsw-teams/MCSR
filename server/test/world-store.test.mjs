@@ -1,22 +1,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import canonicalBlockStates from "../src/core/data/canonical-block-states.json" with { type: "json" };
 import { DurableWorldStore } from "../src/platform/cloudflare/world-store.mjs";
 
 test("block edits are committed before a fresh Durable Object instance loads the world", async () => {
   const storage = new MemoryStorage();
+  const paleOakPlanksState = canonicalBlockStates.states.find((state) => state.name === "minecraft:pale_oak_planks")?.id;
+  assert.ok(paleOakPlanksState >= canonicalBlockStates.originalCanonicalStateCount);
   const firstInstance = new DurableWorldStore(storage);
   const blocks = await firstInstance.load();
   blocks["2,64,0"] = 1;
   blocks["0,64,0"] = 0;
+  blocks["1,64,0"] = paleOakPlanksState;
   await firstInstance.persist([
     { type: "block-change", x: 2, y: 64, z: 0, stateId: 1 },
-    { type: "block-change", x: 0, y: 64, z: 0, stateId: 0 }
+    { type: "block-change", x: 0, y: 64, z: 0, stateId: 0 },
+    { type: "block-change", x: 1, y: 64, z: 0, stateId: paleOakPlanksState }
   ]);
 
   const result = await firstInstance.save();
-  assert.equal(result.savedBlockOverrides, 2);
+  assert.equal(result.savedBlockOverrides, 3);
   const restartedInstance = new DurableWorldStore(storage);
-  assert.deepEqual(await restartedInstance.load(), { "2,64,0": 1, "0,64,0": 0 });
+  assert.deepEqual(await restartedInstance.load(), { "2,64,0": 1, "0,64,0": 0, "1,64,0": paleOakPlanksState });
 });
 
 test("the previous world snapshot format migrates transactionally to coordinate records", async () => {

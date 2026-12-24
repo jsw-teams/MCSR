@@ -1,8 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import networkRegistryData from "../src/core/data/java-1.20.1-network-registries.json" with { type: "json" };
+import networkRegistryData766 from "../src/core/data/java-1.20.5-network-registries.json" with { type: "json" };
+import networkRegistryData767 from "../src/core/data/java-1.21.1-network-registries.json" with { type: "json" };
+import networkRegistryData768 from "../src/core/data/java-1.21.3-network-registries.json" with { type: "json" };
+import networkRegistryData769 from "../src/core/data/java-1.21.4-network-registries.json" with { type: "json" };
+import networkRegistryData770 from "../src/core/data/java-1.21.5-network-registries.json" with { type: "json" };
+import networkRegistryData771 from "../src/core/data/java-1.21.6-network-registries.json" with { type: "json" };
+import networkRegistryData772 from "../src/core/data/java-1.21.8-network-registries.json" with { type: "json" };
+import networkRegistryData773 from "../src/core/data/java-1.21.10-network-registries.json" with { type: "json" };
+import networkRegistryData774 from "../src/core/data/java-1.21.11-network-registries.json" with { type: "json" };
 import { advanceSession, advanceUdpDatagram, createSession, issueKeepAlive } from "../src/core/minecraft-status.mjs";
-import { createJava1201WorldEntities, deriveJava1201OfflineUuid } from "../src/core/java-1_20_1-world.mjs";
+import {
+  createJava1201WorldEntities,
+  createJava1205ConfigurationPackets,
+  createJava1205KnownPacksPacket,
+  deriveJava1201OfflineUuid
+} from "../src/core/java-1_20_1-world.mjs";
 
 test("derives the vanilla offline-mode UUID v3 for a player name", () => {
   const uuid = deriveJava1201OfflineUuid("Notch");
@@ -294,6 +308,189 @@ test("serializes all six Java 1.20.1 network registries with their official entr
   assert.equal(portalCooldown.next, join.byteLength);
 });
 
+test("serializes Java 1.20.5 configuration registries as protocol 766 keyed entries", () => {
+  const packets = createJava1205ConfigurationPackets();
+  assert.equal(packets.length, 10, "eight registries, feature flags, and finish configuration");
+  const registryPackets = packets.slice(0, -2);
+  assert.equal(registryPackets.length, Object.keys(networkRegistryData766.registries).length);
+  for (const [index, packet] of registryPackets.entries()) {
+    assert.equal(readPacketId(packet), 0x07, "each registry has its own protocol 766 packet");
+    const body = readPacketBody(packet);
+    const registryId = readProtocolString(body, 0);
+    const expected = Object.values(networkRegistryData766.registries)[index];
+    assert.equal(registryId.value, expected.type);
+    const entryCount = decodeVarInt(body, registryId.next);
+    assert.equal(entryCount.value, expected.value.length, `${expected.type} entry count`);
+    let cursor = entryCount.next;
+    const names = [];
+    for (let entryIndex = 0; entryIndex < entryCount.value; entryIndex++) {
+      const name = readProtocolString(body, cursor);
+      names.push(name.value);
+      cursor = name.next;
+      assert.equal(body[cursor++], 1, "registry entry value is present");
+      const decoded = readNbtAnonymousCompound(body, { offset: cursor });
+      cursor = decoded.next;
+      assert.ok(Object.keys(decoded.value).length > 0, `${expected.type} entry has a compound value`);
+    }
+    assert.deepEqual(names, expected.value.map((entry) => entry.name), `${expected.type} registry order`);
+    assert.equal(cursor, body.byteLength, `${expected.type} packet has no trailing bytes`);
+  }
+  assert.deepEqual(packets.slice(-2).map(readPacketId), [0x0c, 0x03]);
+});
+
+test("serializes Java 1.21.1 protocol 767 registries including NBT arrays", () => {
+  const packets = createJava1205ConfigurationPackets(767);
+  assert.equal(packets.length, 13, "eleven registries, feature flags, and finish configuration");
+  assert.ok(Object.values(networkRegistryData767.source.nbtTypes).some((type) => [7, 11, 12].includes(type)),
+    "protocol 767 registry data declares NBT byte, int, or long arrays");
+  const registryPackets = packets.slice(0, -2);
+  assert.equal(registryPackets.length, Object.keys(networkRegistryData767.registries).length);
+  for (const [index, packet] of registryPackets.entries()) {
+    assert.equal(readPacketId(packet), 0x07, "each protocol 767 registry has its own packet");
+    const body = readPacketBody(packet);
+    const registryId = readProtocolString(body, 0);
+    const expected = Object.values(networkRegistryData767.registries)[index];
+    assert.equal(registryId.value, expected.type);
+    const entryCount = decodeVarInt(body, registryId.next);
+    assert.equal(entryCount.value, expected.value.length, `${expected.type} entry count`);
+    let cursor = entryCount.next;
+    for (let entryIndex = 0; entryIndex < entryCount.value; entryIndex++) {
+      const name = readProtocolString(body, cursor);
+      assert.equal(name.value, expected.value[entryIndex].name);
+      cursor = name.next;
+      assert.equal(body[cursor++], 1, "registry entry value is present");
+      cursor = readNbtAnonymousCompound(body, { offset: cursor }).next;
+    }
+    assert.equal(cursor, body.byteLength, `${expected.type} packet has no trailing bytes`);
+  }
+  assert.deepEqual(packets.slice(-2).map(readPacketId), [0x0c, 0x03]);
+});
+
+test("serializes all twelve Java 1.21.2 and 1.21.3 protocol 768 registries", () => {
+  const packets = createJava1205ConfigurationPackets(768);
+  const registryPackets = packets.slice(0, -2);
+  assert.equal(registryPackets.length, 12);
+  assert.equal(Object.keys(networkRegistryData768.registries).length, 12);
+  assert.ok(networkRegistryData768.registries["minecraft:instrument"]);
+  for (const [index, packet] of registryPackets.entries()) {
+    assert.equal(readPacketId(packet), 0x07);
+    const body = readPacketBody(packet);
+    const registryId = readProtocolString(body, 0);
+    const expected = Object.values(networkRegistryData768.registries)[index];
+    assert.equal(registryId.value, expected.type);
+    const entryCount = decodeVarInt(body, registryId.next);
+    assert.equal(entryCount.value, expected.value.length, `${expected.type} entry count`);
+    let cursor = entryCount.next;
+    for (let entryIndex = 0; entryIndex < entryCount.value; entryIndex++) {
+      const name = readProtocolString(body, cursor);
+      assert.equal(name.value, expected.value[entryIndex].name);
+      cursor = name.next;
+      assert.equal(body[cursor++], 1, "registry entry value is present");
+      cursor = readNbtAnonymousCompound(body, { offset: cursor }).next;
+    }
+    assert.equal(cursor, body.byteLength, `${expected.type} packet has no trailing bytes`);
+  }
+  assert.deepEqual(packets.slice(-2).map(readPacketId), [0x0c, 0x03]);
+});
+
+test("serializes the official Java 1.21.4 protocol 769 registries and typed arrays", () => {
+  const packets = createJava1205ConfigurationPackets(769);
+  const registries = packets.slice(0, -2);
+  assert.equal(registries.length, 12);
+  assert.ok(Object.values(networkRegistryData769.source.nbtTypes).some((type) => [7, 11, 12].includes(type)));
+  for (const [index, packet] of registries.entries()) {
+    assert.equal(readPacketId(packet), 0x07);
+    const body = readPacketBody(packet);
+    const registryId = readProtocolString(body, 0);
+    assert.equal(registryId.value, Object.values(networkRegistryData769.registries)[index].type);
+    const count = decodeVarInt(body, registryId.next);
+    assert.equal(count.value, Object.values(networkRegistryData769.registries)[index].value.length);
+    let cursor = count.next;
+    for (let entryIndex = 0; entryIndex < count.value; entryIndex++) {
+      cursor = readProtocolString(body, cursor).next;
+      assert.equal(body[cursor++], 1);
+      cursor = readNbtAnonymousCompound(body, { offset: cursor }).next;
+    }
+    assert.equal(cursor, body.byteLength);
+  }
+  assert.deepEqual(packets.slice(-2).map(readPacketId), [0x0c, 0x03]);
+});
+
+test("serializes the official Java 1.21.5 protocol 770 registries and requests its known pack", () => {
+  const packets = createJava1205ConfigurationPackets(770);
+  assert.deepEqual(packets.map(readPacketId).slice(-2), [0x0c, 0x03]);
+  assert.equal(Object.keys(networkRegistryData770.registries).length, 12);
+  const knownPacks = createJava1205KnownPacksPacket(770);
+  assert.equal(readPacketId(knownPacks), 0x0e);
+  const body = readPacketBody(knownPacks);
+  const count = decodeVarInt(body, 0);
+  const namespace = readProtocolString(body, count.next);
+  const id = readProtocolString(body, namespace.next);
+  const version = readProtocolString(body, id.next);
+  assert.equal(count.value, 1);
+  assert.deepEqual([namespace.value, id.value, version.value], ["minecraft", "core", "1.21.5"]);
+});
+
+test("serializes the official Java 1.21.6 protocol 771 registries and requests its known pack", () => {
+  const packets = createJava1205ConfigurationPackets(771);
+  assert.deepEqual(packets.map(readPacketId).slice(-2), [0x0c, 0x03]);
+  assert.equal(Object.keys(networkRegistryData771.registries).length, 12);
+  const knownPacks = createJava1205KnownPacksPacket(771);
+  assert.equal(readPacketId(knownPacks), 0x0e);
+  const body = readPacketBody(knownPacks);
+  const count = decodeVarInt(body, 0);
+  const namespace = readProtocolString(body, count.next);
+  const id = readProtocolString(body, namespace.next);
+  const version = readProtocolString(body, id.next);
+  assert.equal(count.value, 1);
+  assert.deepEqual([namespace.value, id.value, version.value], ["minecraft", "core", "1.21.6"]);
+});
+
+test("serializes the official Java 1.21.8 protocol 772 registries and requests its known pack", () => {
+  const packets = createJava1205ConfigurationPackets(772);
+  assert.deepEqual(packets.map(readPacketId).slice(-2), [0x0c, 0x03]);
+  assert.equal(Object.keys(networkRegistryData772.registries).length, 12);
+  const knownPacks = createJava1205KnownPacksPacket(772);
+  assert.equal(readPacketId(knownPacks), 0x0e);
+  const body = readPacketBody(knownPacks);
+  const count = decodeVarInt(body, 0);
+  const namespace = readProtocolString(body, count.next);
+  const id = readProtocolString(body, namespace.next);
+  const version = readProtocolString(body, id.next);
+  assert.equal(count.value, 1);
+  assert.deepEqual([namespace.value, id.value, version.value], ["minecraft", "core", "1.21.8"]);
+});
+
+test("serializes the official Java 1.21.10 protocol 773 registries and requests its known pack", () => {
+  const packets = createJava1205ConfigurationPackets(773);
+  assert.deepEqual(packets.map(readPacketId).slice(-2), [0x0c, 0x03]);
+  assert.equal(Object.keys(networkRegistryData773.registries).length, 11);
+  const knownPacks = createJava1205KnownPacksPacket(773);
+  assert.equal(readPacketId(knownPacks), 0x0e);
+  const body = readPacketBody(knownPacks);
+  const count = decodeVarInt(body, 0);
+  const namespace = readProtocolString(body, count.next);
+  const id = readProtocolString(body, namespace.next);
+  const version = readProtocolString(body, id.next);
+  assert.equal(count.value, 1);
+  assert.deepEqual([namespace.value, id.value, version.value], ["minecraft", "core", "1.21.10"]);
+});
+
+test("serializes the official Java 1.21.11 protocol 774 registries and requests its known pack", () => {
+  const packets = createJava1205ConfigurationPackets(774);
+  assert.deepEqual(packets.map(readPacketId).slice(-2), [0x0c, 0x03]);
+  assert.equal(Object.keys(networkRegistryData774.registries).length, 23);
+  const knownPacks = createJava1205KnownPacksPacket(774);
+  assert.equal(readPacketId(knownPacks), 0x0e);
+  const body = readPacketBody(knownPacks);
+  const count = decodeVarInt(body, 0);
+  const namespace = readProtocolString(body, count.next);
+  const id = readProtocolString(body, namespace.next);
+  const version = readProtocolString(body, id.next);
+  assert.equal(count.value, 1);
+  assert.deepEqual([namespace.value, id.value, version.value], ["minecraft", "core", "1.21.11"]);
+});
+
 test("tracks player movement and streams only newly visible chunks at chunk boundaries", () => {
   const loginHandshake = encodeFrame(concatAll(
     encodeVarInt(0), encodeVarInt(763), encodeString("mcsr.local"),
@@ -463,12 +660,12 @@ test("rejects malformed play input and enforces online, banned, and full-room lo
 
 test("rejects unknown Java protocols explicitly instead of treating them as 1.20.1", () => {
   const handshake = encodeFrame(concatAll(
-    encodeVarInt(0), encodeVarInt(766), encodeString("mcsr.local"),
+    encodeVarInt(0), encodeVarInt(99999), encodeString("mcsr.local"),
     Uint8Array.of(0x63, 0xdd), encodeVarInt(2)
   ));
   const result = advanceSession(createSession(), handshake);
   assert.equal(result.close, true);
-  assert.match(result.reason, /unsupported Java protocol 766/);
+  assert.match(result.reason, /unsupported Java protocol 99999/);
 });
 
 test("keeps status reachable in maintenance mode and rejects new login sessions", () => {
@@ -677,6 +874,11 @@ function readNbtRoot(bytes, offset) {
   const rootName = readNbtString(bytes, cursor);
   const root = readNbtCompound(bytes, cursor);
   return { value: { [rootName]: root }, next: cursor.offset };
+}
+
+function readNbtAnonymousCompound(bytes, cursor) {
+  assert.equal(readNbtU8(bytes, cursor), 10, "registry entry root is an anonymous compound");
+  return { value: readNbtCompound(bytes, cursor), next: cursor.offset };
 }
 
 function readNbtCompound(bytes, cursor) {

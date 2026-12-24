@@ -3,6 +3,26 @@ import assert from "node:assert/strict";
 import { createConnection } from "node:net";
 import { once } from "node:events";
 import { WebSocket } from "ws";
+import protocolIds768 from "../src/core/data/java-1.21.3-protocol-ids.json" with { type: "json" };
+import protocolIds769 from "../src/core/data/java-1.21.4-protocol-ids.json" with { type: "json" };
+import protocolIds770 from "../src/core/data/java-1.21.5-protocol-ids.json" with { type: "json" };
+import protocolIds771 from "../src/core/data/java-1.21.6-protocol-ids.json" with { type: "json" };
+import protocolIds772 from "../src/core/data/java-1.21.8-protocol-ids.json" with { type: "json" };
+import protocolIds773 from "../src/core/data/java-1.21.10-protocol-ids.json" with { type: "json" };
+import protocolIds774 from "../src/core/data/java-1.21.11-protocol-ids.json" with { type: "json" };
+import protocolIds775 from "../src/core/data/java-26.1.2-protocol-ids.json" with { type: "json" };
+import protocolIds776 from "../src/core/data/java-26.2-protocol-ids.json" with { type: "json" };
+import protocolIds777 from "../src/core/data/java-26.3-protocol-ids.json" with { type: "json" };
+import protocolIds778 from "../src/core/data/java-26.4-protocol-ids.json" with { type: "json" };
+import protocolIds779 from "../src/core/data/java-26.4.1-protocol-ids.json" with { type: "json" };
+import contentIds775 from "../src/core/data/java-26.1.2-content-ids.json" with { type: "json" };
+import blockStateIds775 from "../src/core/data/java-26.1.2-block-state-ids.json" with { type: "json" };
+import contentIds779 from "../src/core/data/java-26.4.1-content-ids.json" with { type: "json" };
+import blockStateIds779 from "../src/core/data/java-26.4.1-block-state-ids.json" with { type: "json" };
+import networkRegistryData779 from "../src/core/data/java-26.4.1-network-registries.json" with { type: "json" };
+import blockStateIds763 from "../src/core/data/java-1.20.1-block-state-ids.json" with { type: "json" };
+import contentIds762 from "../src/core/data/java-1.19.4-content-ids.json" with { type: "json" };
+import blockStateIds762 from "../src/core/data/java-1.19.4-block-state-ids.json" with { type: "json" };
 import {
   createJava1201ChunkPacket,
   deriveJava1201OfflineUuid,
@@ -127,6 +147,497 @@ test("Durable Object routes protocol 765 mixed-version movement, block edits, an
   }
 });
 
+test("Durable Object routes protocol 762 block placement and sheep attacks into the protocol 763 room", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For762");
+  const oldClient = await connectProtocol762(tcpPort, "DoJava1194");
+  try {
+    const oldItemId = contentIds762.items.acacia_button;
+    const oldNativeState = contentIds762.itemBlockStates[oldItemId];
+    const canonicalState = blockStateIds762.toCanonical[oldNativeState];
+    const expectedLegacyState = blockStateIds763.toProtocol[canonicalState];
+    oldClient.client.write(concat(
+      makeProtocol762CreativeSlotPacket(36, oldItemId),
+      makeProtocol762BlockPlacePacket(0, 64, 0, 1, 17)
+    ));
+    await expectPacketIdSkippingUnrelated(oldClient.reader, 0x06,
+      "protocol 762 receives its native placement acknowledgement");
+    const oldBlock = await expectPacketIdSkippingUnrelated(oldClient.reader, 0x0a,
+      "protocol 762 receives its native block update");
+    assert.equal(readVarIntMaybe(oldBlock, readVarIntMaybe(oldBlock, 0).next + 8).value, oldNativeState);
+    const legacyBlock = await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the protocol 762 block update");
+    assert.equal(readVarIntMaybe(legacyBlock, readVarIntMaybe(legacyBlock, 0).next + 8).value, expectedLegacyState,
+      "Durable Object broadcasts the canonical block as the p763 native state");
+
+    oldClient.client.write(makeProtocol762EntityAttackPacket(0x7fff0002));
+    await expectPacketIdSkippingUnrelated(oldClient.reader, 0x52, "protocol 762 receives sheep metadata");
+    await expectPacketIdSkippingUnrelated(oldClient.reader, 0x1c, "protocol 762 receives sheep hurt status");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x52, "protocol 763 receives the sheep metadata");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x1c, "protocol 763 receives the sheep hurt status");
+  } finally {
+    oldClient.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1194", "DoJava1201For762"]);
+});
+
+test("Durable Object routes protocol 766 block edits into the shared protocol 763 world", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For766");
+  const modern = await connectProtocol766(tcpPort, "DoJava1205");
+  try {
+    modern.client.write(makeProtocol766CreativeSlotPacket(36, 1));
+    modern.client.write(makeProtocol766BlockPlacePacket(0, 64, 1, 1, 42));
+    await expectPacketIdSkippingUnrelated(modern.reader, 0x05,
+      "protocol 766 receives its native block acknowledgement");
+    await expectPacketIdSkippingUnrelated(modern.reader, 0x09,
+      "protocol 766 receives its native block state packet");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the protocol 766 block update");
+  } finally {
+    modern.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1205", "DoJava1201For766"]);
+});
+
+test("Durable Object routes protocol 767 block edits and sheep attacks into the shared protocol 763 world", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For767");
+  const modern = await connectProtocol767(tcpPort, "DoJava1211");
+  try {
+    modern.client.write(makeProtocol766CreativeSlotPacket(36, 1));
+    modern.client.write(makeProtocol766BlockPlacePacket(2, 64, 1, 1, 43));
+    await expectPacketIdSkippingUnrelated(modern.reader, 0x05,
+      "protocol 767 receives its native block acknowledgement");
+    await expectPacketIdSkippingUnrelated(modern.reader, 0x09,
+      "protocol 767 receives its native block state packet");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the protocol 767 block update");
+
+    modern.client.write(makeProtocol766EntityAttackPacket(0x7fff0001));
+    await expectPacketIdSkippingUnrelated(modern.reader, 0x58,
+      "protocol 767 receives sheep metadata after its attack");
+    await expectPacketIdSkippingUnrelated(modern.reader, 0x1f,
+      "protocol 767 receives the sheep hurt status");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x52,
+      "protocol 763 receives the translated sheep metadata");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x1c,
+      "protocol 763 receives the translated sheep hurt status");
+  } finally {
+    modern.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1211", "DoJava1201For767"]);
+});
+
+test("Durable Object routes protocol 768 block edits and sheep attacks into the shared protocol 763 world", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For768");
+  const modern = await connectProtocol768(tcpPort, "DoJava1213");
+  const mapClientbound = (id) => Number(protocolIds768.clientboundFrom767[id] ?? id);
+  try {
+    modern.client.write(encodeFrame(Uint8Array.of(0x0b)));
+    modern.client.write(makeProtocol768CreativeSlotPacket(36, 1));
+    modern.client.write(makeProtocol768BlockPlacePacket(3, 64, 1, 1, 47));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x05),
+      "protocol 768 receives its native block acknowledgement");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x09),
+      "protocol 768 receives its native block state packet");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the protocol 768 block update");
+
+    modern.client.write(encodeFrame(concat(encodeVarInt(0x18), concat(
+      encodeVarInt(0x7fff0001), encodeVarInt(1), Uint8Array.of(0)
+    ))));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x58),
+      "protocol 768 receives sheep metadata after its attack");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x1f),
+      "protocol 768 receives the sheep hurt status");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x52,
+      "protocol 763 receives translated sheep metadata");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x1c,
+      "protocol 763 receives translated sheep hurt status");
+  } finally {
+    modern.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1213", "DoJava1201For768"]);
+});
+
+test("Durable Object routes protocol 769 block edits and sheep attacks into the shared protocol 763 world", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For769");
+  const modern = await connectProtocol769(tcpPort, "DoJava1214");
+  const mapClientbound = (id) => {
+    const from768 = Number(protocolIds768.clientboundFrom767[id] ?? id);
+    return Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+  };
+  try {
+    modern.client.write(encodeFrame(Uint8Array.of(0x2a)));
+    modern.client.write(makeProtocol769CreativeSlotPacket(36, 1));
+    modern.client.write(makeProtocol769BlockPlacePacket(4, 64, 1, 1, 53));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x05),
+      "protocol 769 receives its native block acknowledgement");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x09),
+      "protocol 769 receives its native block state packet");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the protocol 769 block update");
+
+    modern.client.write(encodeFrame(concat(encodeVarInt(0x18), concat(
+      encodeVarInt(0x7fff0001), encodeVarInt(1), Uint8Array.of(0)
+    ))));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x58),
+      "protocol 769 receives sheep metadata after its attack");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x1f),
+      "protocol 769 receives the sheep hurt status");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x52,
+      "protocol 763 receives translated sheep metadata");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x1c,
+      "protocol 763 receives translated sheep hurt status");
+  } finally {
+    modern.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1214", "DoJava1201For769"]);
+});
+
+test("Durable Object routes protocol 770 block edits and sheep attacks into the shared protocol 763 world", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For770");
+  const modern = await connectProtocol770(tcpPort, "DoJava1215");
+  const mapClientbound = (id) => {
+    const from768 = Number(protocolIds768.clientboundFrom767[id] ?? id);
+    const from769 = Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+    return Number(protocolIds770.clientboundFrom769[from769] ?? from769);
+  };
+  try {
+    modern.client.write(encodeFrame(Uint8Array.of(0x2a)));
+    modern.client.write(makeProtocol770CreativeSlotPacket(36, 1));
+    modern.client.write(makeProtocol770BlockPlacePacket(4, 64, 1, 1, 53));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x05),
+      "protocol 770 receives its native block acknowledgement");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x09),
+      "protocol 770 receives its native block state packet");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the protocol 770 block update");
+
+    modern.client.write(encodeFrame(concat(encodeVarInt(0x18), concat(
+      encodeVarInt(0x7fff0001), encodeVarInt(1), Uint8Array.of(0)
+    ))));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x58),
+      "protocol 770 receives sheep metadata after its attack");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x1f),
+      "protocol 770 receives the sheep hurt status");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x52,
+      "protocol 763 receives translated sheep metadata");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x1c,
+      "protocol 763 receives translated sheep hurt status");
+  } finally {
+    modern.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1215", "DoJava1201For770"]);
+});
+
+test("Durable Object routes protocol 771 block edits and sheep attacks into the shared protocol 763 world", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For771");
+  const modern = await connectProtocol771(tcpPort, "DoJava1216");
+  const mapClientbound = (id) => {
+    const from768 = Number(protocolIds768.clientboundFrom767[id] ?? id);
+    const from769 = Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+    const from770 = Number(protocolIds770.clientboundFrom769[from769] ?? from769);
+    return Number(protocolIds771.clientboundFrom770[from770] ?? from770);
+  };
+  try {
+    modern.client.write(encodeFrame(Uint8Array.of(0x2c))); // protocol 775 player_loaded
+    modern.client.write(makeProtocol771CreativeSlotPacket(36, 1));
+    modern.client.write(makeProtocol771BlockPlacePacket(4, 64, 1, 1, 53));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x05),
+      "protocol 771 receives its native block acknowledgement");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x09),
+      "protocol 771 receives its native block state packet");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the protocol 771 block update");
+
+    modern.client.write(encodeFrame(concat(encodeVarInt(0x19), concat(
+      encodeVarInt(0x7fff0001), encodeVarInt(1), Uint8Array.of(0)
+    ))));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x58),
+      "protocol 771 receives sheep metadata after its attack");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x1f),
+      "protocol 771 receives the sheep hurt status");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x52,
+      "protocol 763 receives translated sheep metadata");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x1c,
+      "protocol 763 receives translated sheep hurt status");
+  } finally {
+    modern.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1216", "DoJava1201For771"]);
+});
+
+test("Durable Object routes protocol 772 block edits and sheep attacks into the shared protocol 763 world", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For772");
+  const modern = await connectProtocol772(tcpPort, "DoJava1218");
+  const mapClientbound = (id) => {
+    const from768 = Number(protocolIds768.clientboundFrom767[id] ?? id);
+    const from769 = Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+    const from770 = Number(protocolIds770.clientboundFrom769[from769] ?? from769);
+    const from771 = Number(protocolIds771.clientboundFrom770[from770] ?? from770);
+    return Number(protocolIds772.clientboundFrom771[from771] ?? from771);
+  };
+  try {
+    modern.client.write(encodeFrame(Uint8Array.of(0x2b)));
+    modern.client.write(makeProtocol772CreativeSlotPacket(36, 1));
+    modern.client.write(makeProtocol772BlockPlacePacket(4, 64, 1, 1, 53));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x05),
+      "protocol 772 receives its native block acknowledgement");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x09),
+      "protocol 772 receives its native block state packet");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the protocol 772 block update");
+    modern.client.write(encodeFrame(concat(encodeVarInt(0x19), concat(
+      encodeVarInt(0x7fff0001), encodeVarInt(1), Uint8Array.of(0)
+    ))));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x58),
+      "protocol 772 receives sheep metadata after its attack");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x1f),
+      "protocol 772 receives the sheep hurt status");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x52,
+      "protocol 763 receives translated sheep metadata");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x1c,
+      "protocol 763 receives translated sheep hurt status");
+  } finally {
+    modern.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1218", "DoJava1201For772"]);
+});
+
+test("Durable Object routes protocol 773 block edits and sheep attacks into the shared protocol 763 world", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For773");
+  const modern = await connectProtocol773(tcpPort, "DoJava12110");
+  const mapClientbound = (id) => {
+    const from768 = Number(protocolIds768.clientboundFrom767[id] ?? id);
+    const from769 = Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+    const from770 = Number(protocolIds770.clientboundFrom769[from769] ?? from769);
+    const from771 = Number(protocolIds771.clientboundFrom770[from770] ?? from770);
+    const from772 = Number(protocolIds772.clientboundFrom771[from771] ?? from771);
+    return Number(protocolIds773.clientboundFrom772[from772] ?? from772);
+  };
+  try {
+    modern.client.write(encodeFrame(Uint8Array.of(0x2b)));
+    modern.client.write(makeProtocol773CreativeSlotPacket(36, 1));
+    modern.client.write(makeProtocol773BlockPlacePacket(4, 64, 2, 1, 53));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x05),
+      "protocol 773 receives its native block acknowledgement");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x09),
+      "protocol 773 receives its native block state packet");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the protocol 773 block update");
+    modern.client.write(encodeFrame(concat(encodeVarInt(0x19), concat(
+      encodeVarInt(0x7fff0002), encodeVarInt(1), Uint8Array.of(0)
+    ))));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x58),
+      "protocol 773 receives sheep metadata after its attack");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x1f),
+      "protocol 773 receives the sheep hurt status");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x52,
+      "protocol 763 receives translated sheep metadata");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x1c,
+      "protocol 763 receives the sheep hurt status");
+  } finally {
+    modern.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava12110", "DoJava1201For773"]);
+});
+
+test("Durable Object routes protocol 774 block edits and sheep attacks into the shared protocol 763 world", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For774");
+  const modern = await connectProtocol774(tcpPort, "DoJava12111");
+  const mapClientbound = (id) => {
+    const from768 = Number(protocolIds768.clientboundFrom767[id] ?? id);
+    const from769 = Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+    const from770 = Number(protocolIds770.clientboundFrom769[from769] ?? from769);
+    const from771 = Number(protocolIds771.clientboundFrom770[from770] ?? from770);
+    const from772 = Number(protocolIds772.clientboundFrom771[from771] ?? from771);
+    const from773 = Number(protocolIds773.clientboundFrom772[from772] ?? from772);
+    return Number(protocolIds774.clientboundFrom773[from773] ?? from773);
+  };
+  try {
+    modern.client.write(encodeFrame(Uint8Array.of(0x2b)));
+    modern.client.write(makeProtocol774CreativeSlotPacket(36, 1));
+    modern.client.write(makeProtocol774BlockPlacePacket(4, 64, 3, 1, 53));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x05),
+      "protocol 774 receives its native block acknowledgement");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x09),
+      "protocol 774 receives its native block state packet");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the protocol 774 block update");
+    modern.client.write(encodeFrame(concat(encodeVarInt(0x19), concat(
+      encodeVarInt(0x7fff0002), encodeVarInt(1), Uint8Array.of(0)
+    ))));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x58),
+      "protocol 774 receives sheep metadata after its attack");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x1f),
+      "protocol 774 receives the sheep hurt status");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x52,
+      "protocol 763 receives translated sheep metadata");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x1c,
+      "protocol 763 receives the sheep hurt status");
+  } finally {
+    modern.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava12111", "DoJava1201For774"]);
+});
+
+test("Durable Object routes protocol 775 native attacks and block edits into the shared protocol 763 world", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For775");
+  const modern = await connectProtocol775(tcpPort, "DoJava261");
+  assert.equal(await roomHasPlayer("DoJava261"), true, "protocol 775 remains in the Durable Object after world entry");
+  const mapClientbound = (id) => {
+    const from768 = Number(protocolIds768.clientboundFrom767[id] ?? id);
+    const from769 = Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+    const from770 = Number(protocolIds770.clientboundFrom769[from769] ?? from769);
+    const from771 = Number(protocolIds771.clientboundFrom770[from770] ?? from770);
+    const from772 = Number(protocolIds772.clientboundFrom771[from771] ?? from771);
+    const from773 = Number(protocolIds773.clientboundFrom772[from772] ?? from772);
+    const from774 = Number(protocolIds774.clientboundFrom773[from773] ?? from773);
+    return Number(protocolIds775.clientboundFrom774[from774] ?? from774);
+  };
+  const nativeServerbound = (protocol774Id) => {
+    const match = Object.entries(protocolIds775.serverboundTo774)
+      .find(([, previousId]) => Number(previousId) === protocol774Id);
+    assert.ok(match, `protocol 775 maps protocol 774 packet ${protocol774Id}`);
+    return Number(match[0]);
+  };
+  try {
+    modern.client.write(encodeFrame(Uint8Array.of(0x2c))); // protocol 775 player_loaded
+    const paleOakItemId = contentIds775.items.pale_oak_planks;
+    const paleOakNativeState = contentIds775.itemBlockStates[paleOakItemId];
+    const paleOakCanonicalState = blockStateIds775.toCanonical[paleOakNativeState];
+    const legacyPaleOakFallback = blockStateIds763.toProtocol[paleOakCanonicalState];
+    modern.client.write(makeProtocol774CreativeSlotPacket(36, paleOakItemId, nativeServerbound(0x37)));
+    modern.client.write(makeProtocol774BlockPlacePacket(5, 64, 0, 1, 113, nativeServerbound(0x3f), true));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x05),
+      "protocol 775 receives its native block acknowledgement");
+    const modernBlockUpdate = await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x09),
+      "protocol 775 receives its native block state packet");
+    const modernBlockUpdateId = readVarIntMaybe(modernBlockUpdate, 0);
+    assert.equal(readVarIntMaybe(modernBlockUpdate, modernBlockUpdateId.next + 8).value, paleOakNativeState,
+      "protocol 775 receives its own native pale-oak block state ID");
+    const legacyBlockUpdate = await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the protocol 775 block update");
+    const legacyBlockUpdateId = readVarIntMaybe(legacyBlockUpdate, 0);
+    assert.equal(readVarIntMaybe(legacyBlockUpdate, legacyBlockUpdateId.next + 8).value, legacyPaleOakFallback,
+      "protocol 763 receives its registered visible fallback for the newer pale-oak state");
+
+    modern.client.write(encodeFrame(concat(encodeVarInt(0x01), encodeVarInt(0x7fff0002))));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x58),
+      "protocol 775 receives sheep metadata after its native attack packet");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x1f),
+      "protocol 775 receives the sheep hurt status");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x52,
+      "protocol 763 receives translated sheep metadata");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x1c,
+      "protocol 763 receives the sheep hurt status");
+  } finally {
+    modern.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava261", "DoJava1201For775"]);
+});
+
+test("Durable Object routes Java 26.4.1 native block placement and attacks across the shared multiplayer room", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For779");
+  const modern = await connectProtocol779(tcpPort, "DoJava2641");
+  assert.equal(await roomHasPlayer("DoJava2641"), true, "protocol 779 remains in the Durable Object after world entry");
+  const mapClientbound = (id) => {
+    const from768 = Number(protocolIds768.clientboundFrom767[id] ?? id);
+    const from769 = Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+    const from770 = Number(protocolIds770.clientboundFrom769[from769] ?? from769);
+    const from771 = Number(protocolIds771.clientboundFrom770[from770] ?? from770);
+    const from772 = Number(protocolIds772.clientboundFrom771[from771] ?? from771);
+    const from773 = Number(protocolIds773.clientboundFrom772[from772] ?? from772);
+    const from774 = Number(protocolIds774.clientboundFrom773[from773] ?? from773);
+    const from775 = Number(protocolIds775.clientboundFrom774[from774] ?? from774);
+    const from776 = Number(protocolIds776.clientboundFrom775[from775] ?? from775);
+    const from777 = Number(protocolIds777.clientboundFrom776[from776] ?? from776);
+    const from778 = Number(protocolIds778.clientboundFrom777[from777] ?? from777);
+    return Number(protocolIds779.clientboundFrom778[from778] ?? from778);
+  };
+  const nativeServerbound = (protocol774Id) => {
+    const match775 = Object.entries(protocolIds775.serverboundTo774)
+      .find(([, previousId]) => Number(previousId) === protocol774Id);
+    assert.ok(match775, `protocol 779 has a protocol 775 equivalent for packet ${protocol774Id}`);
+    let packetId = Number(match775[0]);
+    for (const map of [protocolIds776.serverboundTo775, protocolIds777.serverboundTo776,
+      protocolIds778.serverboundTo777, protocolIds779.serverboundTo778]) {
+      const match = Object.entries(map).find(([, previousId]) => Number(previousId) === packetId);
+      assert.ok(match, `protocol 779 maps previous serverbound packet ${packetId}`);
+      packetId = Number(match[0]);
+    }
+    return packetId;
+  };
+  try {
+    const itemId = contentIds779.items.pale_oak_planks;
+    const nativeState = contentIds779.itemBlockStates[itemId];
+    const canonicalState = Number(blockStateIds779.toCanonical[nativeState]);
+    const legacyFallback = blockStateIds763.toProtocol[canonicalState];
+    modern.client.write(makeProtocol774CreativeSlotPacket(36, itemId, nativeServerbound(0x37)));
+    modern.client.write(makeProtocol774BlockPlacePacket(5, 64, 0, 1, 413, nativeServerbound(0x3f), true));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x05),
+      "protocol 779 receives its native sequence acknowledgement");
+    const modernBlock = await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x09),
+      "protocol 779 receives its native block state");
+    const modernId = readVarIntMaybe(modernBlock, 0);
+    assert.equal(readVarIntMaybe(modernBlock, modernId.next + 8).value, nativeState,
+      "protocol 779 block update uses the 26.4.1 state ID");
+    const legacyBlock = await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the 26.4.1 block edit");
+    const legacyId = readVarIntMaybe(legacyBlock, 0);
+    assert.equal(readVarIntMaybe(legacyBlock, legacyId.next + 8).value, legacyFallback,
+      "protocol 763 receives the registered visible fallback");
+
+    modern.client.write(encodeFrame(concat(encodeVarInt(0x01), encodeVarInt(0x7fff0002))));
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x58),
+      "protocol 779 receives sheep metadata after its native attack");
+    await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x1f),
+      "protocol 779 receives the sheep hurt status");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x52,
+      "protocol 763 receives translated sheep metadata");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x1c,
+      "protocol 763 receives the sheep hurt status");
+  } finally {
+    modern.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava2641", "DoJava1201For779"]);
+});
+
 test("Durable Object alarms send and validate keep-alives on native TCP and WebSocket", {
   skip: !Number.isInteger(tcpPort) || !Number.isInteger(httpPort)
 }, async () => {
@@ -221,6 +732,15 @@ async function waitForPlayersAbsent(usernames) {
   assert.fail(`Durable Object retained disconnected players: ${usernames.join(", ")}`);
 }
 
+async function roomHasPlayer(username) {
+  if (!adminUrl || !adminToken) return true;
+  const response = await fetch(`${adminUrl}/admin/v1/players`, {
+    headers: { authorization: `Bearer ${adminToken}` }
+  });
+  assert.equal(response.status, 200);
+  return (await response.json()).players.some((player) => player.username === username);
+}
+
 async function connectAndExpectClose(port, username) {
   const client = createConnection({ host: "127.0.0.1", port });
   await once(client, "connect");
@@ -244,6 +764,22 @@ async function connectLoggedIn(port, username) {
   return { client, reader, initialFrames };
 }
 
+async function connectProtocol762(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 762), makeLoginStart(username)));
+  const initialFrames = [];
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === 0x3c) break;
+    if (index === 63) throw new Error("initial Java 1.19.4 position packet was not received");
+  }
+  assert.ok(initialFrames.some((frame) => readPacketId(frame) === 0x28), "protocol 762 receives Join Game");
+  return { client, reader, initialFrames };
+}
+
 async function connectProtocol765(port, username) {
   const client = createConnection({ host: "127.0.0.1", port });
   const reader = createTcpFrameReader(client);
@@ -259,6 +795,319 @@ async function connectProtocol765(port, username) {
     initialFrames.push(frame);
     if (readPacketId(frame) === 0x3e) break;
     if (index === 63) throw new Error("initial protocol 765 position packet was not received");
+  }
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol766(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 766), makeLoginStart(username, deriveJava1201OfflineUuid(username))));
+  assert.equal(readPacketId(await reader.next()), 2, "protocol 766 Login Success");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  assert.equal(readPacketId(await reader.next()), 0x0e, "protocol 766 requests known-pack selection");
+  client.write(makeKnownPacksResponse());
+  const configurationIds = [];
+  for (let index = 0; index < 10; index++) configurationIds.push(readPacketId(await reader.next()));
+  assert.deepEqual(configurationIds, [7, 7, 7, 7, 7, 7, 7, 7, 12, 3],
+    "protocol 766 receives eight registry packets, feature flags, and finish configuration");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  const initialFrames = [];
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === 0x40) break;
+    if (index === 63) throw new Error("initial protocol 766 position packet was not received");
+  }
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol767(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 767), makeLoginStart(username, deriveJava1201OfflineUuid(username))));
+  assert.equal(readPacketId(await reader.next()), 2, "protocol 767 Login Success");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  assert.equal(readPacketId(await reader.next()), 0x0e, "protocol 767 requests known-pack selection");
+  client.write(makeKnownPacksResponse("1.21.1"));
+  const configurationIds = [];
+  for (let index = 0; index < 13; index++) configurationIds.push(readPacketId(await reader.next()));
+  assert.deepEqual(configurationIds, [...Array(11).fill(7), 12, 3],
+    "protocol 767 receives eleven registry packets, feature flags, and finish configuration");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  const initialFrames = [];
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === 0x40) break;
+    if (index === 63) throw new Error("initial protocol 767 position packet was not received");
+  }
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol768(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 768), makeLoginStart(username, deriveJava1201OfflineUuid(username))));
+  assert.equal(readPacketId(await reader.next()), 2, "protocol 768 Login Success");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  assert.equal(readPacketId(await reader.next()), 0x0e, "protocol 768 requests known-pack selection");
+  client.write(makeKnownPacksResponse());
+  const configurationIds = [];
+  for (let index = 0; index < 14; index++) configurationIds.push(readPacketId(await reader.next()));
+  assert.deepEqual(configurationIds, [...Array(12).fill(7), 12, 3],
+    "protocol 768 receives twelve registry packets, feature flags, and finish configuration");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  const initialFrames = [];
+  const positionPacketId = Number(protocolIds768.clientboundFrom767[0x40]);
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error("initial protocol 768 position packet was not received");
+  }
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol769(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 769), makeLoginStart(username, deriveJava1201OfflineUuid(username))));
+  assert.equal(readPacketId(await reader.next()), 2, "protocol 769 Login Success");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  assert.equal(readPacketId(await reader.next()), 0x0e, "protocol 769 requests known-pack selection");
+  client.write(makeKnownPacksResponse("1.21.4"));
+  const configurationIds = [];
+  for (let index = 0; index < 14; index++) configurationIds.push(readPacketId(await reader.next()));
+  assert.deepEqual(configurationIds, [...Array(12).fill(7), 12, 3],
+    "protocol 769 receives twelve registry packets, feature flags, and finish configuration");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  const initialFrames = [];
+  const from768 = Number(protocolIds768.clientboundFrom767[0x40]);
+  const positionPacketId = Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error("initial protocol 769 position packet was not received");
+  }
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol770(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 770), makeLoginStart(username, deriveJava1201OfflineUuid(username))));
+  assert.equal(readPacketId(await reader.next()), 2, "protocol 770 Login Success");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  assert.equal(readPacketId(await reader.next()), 0x0e, "protocol 770 requests known-pack selection");
+  client.write(makeKnownPacksResponse("1.21.5"));
+  const configurationIds = [];
+  for (let index = 0; index < 14; index++) configurationIds.push(readPacketId(await reader.next()));
+  assert.deepEqual(configurationIds, [...Array(12).fill(7), 12, 3],
+    "protocol 770 receives twelve registry packets, feature flags, and finish configuration");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  const initialFrames = [];
+  const from768 = Number(protocolIds768.clientboundFrom767[0x40]);
+  const from769 = Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+  const positionPacketId = Number(protocolIds770.clientboundFrom769[from769] ?? from769);
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error("initial protocol 770 position packet was not received");
+  }
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol771(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 771), makeLoginStart(username, deriveJava1201OfflineUuid(username))));
+  assert.equal(readPacketId(await reader.next()), 2, "protocol 771 Login Success");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  assert.equal(readPacketId(await reader.next()), 0x0e, "protocol 771 requests known-pack selection");
+  client.write(makeKnownPacksResponse("1.21.6"));
+  const configurationIds = [];
+  for (let index = 0; index < 14; index++) configurationIds.push(readPacketId(await reader.next()));
+  assert.deepEqual(configurationIds, [...Array(12).fill(7), 12, 3]);
+  client.write(encodeFrame(Uint8Array.of(3)));
+  const initialFrames = [];
+  const from768 = Number(protocolIds768.clientboundFrom767[0x40]);
+  const from769 = Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+  const from770 = Number(protocolIds770.clientboundFrom769[from769] ?? from769);
+  const positionPacketId = Number(protocolIds771.clientboundFrom770[from770] ?? from770);
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error("initial protocol 771 position packet was not received");
+  }
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol772(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 772), makeLoginStart(username, deriveJava1201OfflineUuid(username))));
+  assert.equal(readPacketId(await reader.next()), 2, "protocol 772 Login Success");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  assert.equal(readPacketId(await reader.next()), 0x0e, "protocol 772 requests known-pack selection");
+  client.write(makeKnownPacksResponse("1.21.8"));
+  const configurationIds = [];
+  for (let index = 0; index < 14; index++) configurationIds.push(readPacketId(await reader.next()));
+  assert.deepEqual(configurationIds, [...Array(12).fill(7), 12, 3]);
+  client.write(encodeFrame(Uint8Array.of(3)));
+  const initialFrames = [];
+  const from768 = Number(protocolIds768.clientboundFrom767[0x40]);
+  const from769 = Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+  const from770 = Number(protocolIds770.clientboundFrom769[from769] ?? from769);
+  const from771 = Number(protocolIds771.clientboundFrom770[from770] ?? from770);
+  const positionPacketId = Number(protocolIds772.clientboundFrom771[from771] ?? from771);
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error("initial protocol 772 position packet was not received");
+  }
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol773(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 773), makeLoginStart(username, deriveJava1201OfflineUuid(username))));
+  assert.equal(readPacketId(await reader.next()), 2, "protocol 773 Login Success");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  assert.equal(readPacketId(await reader.next()), 0x0e, "protocol 773 requests known-pack selection");
+  client.write(makeKnownPacksResponse("1.21.10"));
+  const configurationIds = [];
+  for (let index = 0; index < 13; index++) configurationIds.push(readPacketId(await reader.next()));
+  assert.deepEqual(configurationIds, [...Array(11).fill(7), 12, 3]);
+  client.write(encodeFrame(Uint8Array.of(3)));
+  const initialFrames = [];
+  const from768 = Number(protocolIds768.clientboundFrom767[0x40]);
+  const from769 = Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+  const from770 = Number(protocolIds770.clientboundFrom769[from769] ?? from769);
+  const from771 = Number(protocolIds771.clientboundFrom770[from770] ?? from770);
+  const from772 = Number(protocolIds772.clientboundFrom771[from771] ?? from771);
+  const positionPacketId = Number(protocolIds773.clientboundFrom772[from772] ?? from772);
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error("initial protocol 773 position packet was not received");
+  }
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol774(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 774), makeLoginStart(username, deriveJava1201OfflineUuid(username))));
+  assert.equal(readPacketId(await reader.next()), 2, "protocol 774 Login Success");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  assert.equal(readPacketId(await reader.next()), 0x0e, "protocol 774 requests known-pack selection");
+  client.write(makeKnownPacksResponse("1.21.11"));
+  const configurationIds = [];
+  for (let index = 0; index < 25; index++) configurationIds.push(readPacketId(await reader.next()));
+  assert.deepEqual(configurationIds, [...Array(23).fill(7), 12, 3]);
+  client.write(encodeFrame(Uint8Array.of(3)));
+  const initialFrames = [];
+  const from768 = Number(protocolIds768.clientboundFrom767[0x40]);
+  const from769 = Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+  const from770 = Number(protocolIds770.clientboundFrom769[from769] ?? from769);
+  const from771 = Number(protocolIds771.clientboundFrom770[from770] ?? from770);
+  const from772 = Number(protocolIds772.clientboundFrom771[from771] ?? from771);
+  const from773 = Number(protocolIds773.clientboundFrom772[from772] ?? from772);
+  const positionPacketId = Number(protocolIds774.clientboundFrom773[from773] ?? from773);
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error("initial protocol 774 position packet was not received");
+  }
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol775(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 775), makeLoginStart(username, deriveJava1201OfflineUuid(username))));
+  assert.equal(readPacketId(await reader.next()), 2, "protocol 775 Login Success");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  assert.equal(readPacketId(await reader.next()), 0x0e, "protocol 775 requests known-pack selection");
+  client.write(makeKnownPacksResponse("26.1.2"));
+  const configurationIds = [];
+  for (let index = 0; index < 30; index++) configurationIds.push(readPacketId(await reader.next()));
+  assert.deepEqual(configurationIds, [...Array(28).fill(7), 12, 3]);
+  client.write(encodeFrame(Uint8Array.of(3)));
+  const initialFrames = [];
+  const from768 = Number(protocolIds768.clientboundFrom767[0x40]);
+  const from769 = Number(protocolIds769.clientboundFrom768[from768] ?? from768);
+  const from770 = Number(protocolIds770.clientboundFrom769[from769] ?? from769);
+  const from771 = Number(protocolIds771.clientboundFrom770[from770] ?? from770);
+  const from772 = Number(protocolIds772.clientboundFrom771[from771] ?? from771);
+  const from773 = Number(protocolIds773.clientboundFrom772[from772] ?? from772);
+  const from774 = Number(protocolIds774.clientboundFrom773[from773] ?? from773);
+  const positionPacketId = Number(protocolIds775.clientboundFrom774[from774] ?? from774);
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error("initial protocol 775 position packet was not received");
+  }
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol779(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 779), makeLoginStart(username, deriveJava1201OfflineUuid(username))));
+  assert.equal(readPacketId(await reader.next()), 2, "protocol 779 Login Success");
+  client.write(encodeFrame(Uint8Array.of(3)));
+  assert.equal(readPacketId(await reader.next()), 0x0d, "protocol 779 sends enabled features before pack negotiation");
+  assert.equal(readPacketId(await reader.next()), 0x0f, "protocol 779 requests its matching known pack");
+  client.write(makeKnownPacksResponse("26.4.1"));
+  const configurationIds = [];
+  for (let index = 0; index < Object.keys(networkRegistryData779.registries).length + 2; index++) {
+    configurationIds.push(readPacketId(await reader.next()));
+  }
+  assert.deepEqual(configurationIds, [...Array(34).fill(7), 0x0e, 3]);
+  client.write(encodeFrame(Uint8Array.of(3)));
+  const initialFrames = [];
+  let positionPacketId = 0x40;
+  const transitions = [
+    protocolIds768.clientboundFrom767,
+    protocolIds769.clientboundFrom768,
+    protocolIds770.clientboundFrom769,
+    protocolIds771.clientboundFrom770,
+    protocolIds772.clientboundFrom771,
+    protocolIds773.clientboundFrom772,
+    protocolIds774.clientboundFrom773,
+    protocolIds775.clientboundFrom774,
+    protocolIds776.clientboundFrom775,
+    protocolIds777.clientboundFrom776,
+    protocolIds778.clientboundFrom777,
+    protocolIds779.clientboundFrom778
+  ];
+  for (const map of transitions) positionPacketId = Number(map[positionPacketId] ?? positionPacketId);
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error("initial protocol 779 position packet was not received");
   }
   return { client, reader, initialFrames };
 }
@@ -385,6 +1234,166 @@ function makeProtocol765BlockPlacePacket(x, y, z, face, sequence) {
 
 function makeProtocol765EntityAttackPacket(entityId) {
   return encodeFrame(concat(encodeVarInt(0x13), concat(encodeVarInt(entityId), encodeVarInt(1), Uint8Array.of(0))));
+}
+
+function makeProtocol766EntityAttackPacket(entityId) {
+  return encodeFrame(concat(encodeVarInt(0x16), concat(encodeVarInt(entityId), encodeVarInt(1), Uint8Array.of(0))));
+}
+
+function makeProtocol762CreativeSlotPacket(slot, itemId) {
+  return encodeFrame(concat(
+    encodeVarInt(0x2b),
+    concat(Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff, 1), encodeVarInt(itemId))
+  ));
+}
+
+function makeProtocol762BlockPlacePacket(x, y, z, face, sequence) {
+  const position = new Uint8Array(8);
+  new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
+  return encodeFrame(concat(encodeVarInt(0x31), concat(
+    encodeVarInt(0), position, encodeVarInt(face), new Uint8Array(12), Uint8Array.of(0), encodeVarInt(sequence)
+  )));
+}
+
+function makeProtocol762EntityAttackPacket(entityId) {
+  return encodeFrame(concat(encodeVarInt(0x10), concat(encodeVarInt(entityId), encodeVarInt(1), Uint8Array.of(0))));
+}
+
+function makeProtocol766CreativeSlotPacket(slot, itemId) {
+  return encodeFrame(concat(encodeVarInt(0x32), concat(
+    Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff, 64), encodeVarInt(itemId)
+  )));
+}
+
+function makeProtocol768CreativeSlotPacket(slot, itemId) {
+  return encodeFrame(concat(encodeVarInt(0x34), concat(
+    Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff, 64), encodeVarInt(itemId)
+  )));
+}
+
+function makeProtocol769CreativeSlotPacket(slot, itemId) {
+  return encodeFrame(concat(encodeVarInt(0x36), concat(
+    Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff, 64), encodeVarInt(itemId)
+  )));
+}
+
+function makeProtocol770CreativeSlotPacket(slot, itemId) {
+  return encodeFrame(concat(encodeVarInt(0x36),
+    Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff), encodeVarInt(1), encodeVarInt(itemId), encodeVarInt(0), encodeVarInt(0)
+  ));
+}
+
+function makeProtocol771CreativeSlotPacket(slot, itemId) {
+  return encodeFrame(concat(encodeVarInt(0x37),
+    Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff), encodeVarInt(1), encodeVarInt(itemId), encodeVarInt(0), encodeVarInt(0)
+  ));
+}
+
+function makeProtocol772CreativeSlotPacket(slot, itemId) {
+  return encodeFrame(concat(encodeVarInt(0x37),
+    Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff), encodeVarInt(1), encodeVarInt(itemId), encodeVarInt(0), encodeVarInt(0)
+  ));
+}
+
+function makeProtocol773CreativeSlotPacket(slot, itemId) {
+  return encodeFrame(concat(encodeVarInt(0x37),
+    Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff), encodeVarInt(1), encodeVarInt(itemId), encodeVarInt(0), encodeVarInt(0)
+  ));
+}
+
+function makeProtocol774CreativeSlotPacket(slot, itemId, packetId = 0x37) {
+  return encodeFrame(concat(encodeVarInt(packetId),
+    Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff), encodeVarInt(1), encodeVarInt(itemId), encodeVarInt(0), encodeVarInt(0)
+  ));
+}
+
+function makeKnownPacksResponse(coreVersion = null) {
+  return encodeFrame(coreVersion === null
+    ? concat(encodeVarInt(0x07), encodeVarInt(0))
+    : concat(encodeVarInt(0x07), encodeVarInt(1), encodeString("minecraft"), encodeString("core"), encodeString(coreVersion)));
+}
+
+function makeProtocol766BlockPlacePacket(x, y, z, face, sequence) {
+  const position = new Uint8Array(8);
+  new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
+  return encodeFrame(concat(encodeVarInt(0x38), concat(
+    encodeVarInt(0), position, encodeVarInt(face), new Uint8Array(12), Uint8Array.of(0), encodeVarInt(sequence)
+  )));
+}
+
+function makeProtocol768BlockPlacePacket(x, y, z, face, sequence) {
+  const position = new Uint8Array(8);
+  new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
+  return encodeFrame(concat(encodeVarInt(0x3a), concat(
+    encodeVarInt(0), position, encodeVarInt(face), new Uint8Array(12), Uint8Array.of(0), encodeVarInt(sequence)
+  )));
+}
+
+function makeProtocol769BlockPlacePacket(x, y, z, face, sequence) {
+  const position = new Uint8Array(8);
+  new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
+  return encodeFrame(concat(encodeVarInt(0x3c), concat(
+    encodeVarInt(0), position, encodeVarInt(face), new Uint8Array(12), Uint8Array.of(0), encodeVarInt(sequence)
+  )));
+}
+
+function makeProtocol770BlockPlacePacket(x, y, z, face, sequence) {
+  const position = new Uint8Array(8);
+  new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
+  return encodeFrame(concat(encodeVarInt(0x3e),
+    encodeVarInt(0), position, encodeVarInt(face), new Uint8Array(12), Uint8Array.of(0), encodeVarInt(sequence)
+  ));
+}
+
+function makeProtocol771BlockPlacePacket(x, y, z, face, sequence) {
+  const position = new Uint8Array(8);
+  new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
+  return encodeFrame(concat(encodeVarInt(0x3f), encodeVarInt(0), position, encodeVarInt(face),
+    new Uint8Array(12), Uint8Array.of(0), encodeVarInt(sequence)));
+}
+
+function makeProtocol772BlockPlacePacket(x, y, z, face, sequence) {
+  const position = new Uint8Array(8);
+  new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
+  return encodeFrame(concat(encodeVarInt(0x3f), encodeVarInt(0), position, encodeVarInt(face),
+    new Uint8Array(12), Uint8Array.of(0), encodeVarInt(sequence)));
+}
+
+function makeProtocol773BlockPlacePacket(x, y, z, face, sequence) {
+  const position = new Uint8Array(8);
+  new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
+  return encodeFrame(concat(encodeVarInt(0x3f), encodeVarInt(0), position, encodeVarInt(face),
+    new Uint8Array(12), Uint8Array.of(0), encodeVarInt(sequence)));
+}
+
+function makeProtocol774BlockPlacePacket(x, y, z, face, sequence, packetId = 0x3f, worldBorderHit = false) {
+  const position = new Uint8Array(8);
+  new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
+  return encodeFrame(concat(encodeVarInt(packetId), encodeVarInt(0), position, encodeVarInt(face),
+    new Uint8Array(12), worldBorderHit ? Uint8Array.of(0, 0) : Uint8Array.of(0), encodeVarInt(sequence)));
+}
+
+async function expectPacketIdSkippingUnrelated(reader, expectedId, description) {
+  const observed = [];
+  for (let index = 0; index < 64; index++) {
+    let packet;
+    try { packet = await reader.next(); }
+    catch (error) {
+      let roomPlayers = "unavailable";
+      if (adminUrl && adminToken) {
+        try {
+          const response = await fetch(`${adminUrl}/admin/v1/players`, { headers: { authorization: `Bearer ${adminToken}` } });
+          roomPlayers = JSON.stringify((await response.json()).players.map((player) => player.username));
+        } catch { /* keep the packet timeout as the primary failure */ }
+      }
+      throw new Error(`${description}: ${error instanceof Error ? error.message : "read failed"}; observed packet IDs ${observed.join(",") || "none"}; room players ${roomPlayers}`);
+    }
+    const packetId = readPacketId(packet);
+    observed.push(packetId);
+    if (packetId === expectedId) return packet;
+    if (packetId === 0x23) continue;
+  }
+  throw new Error(`Did not receive ${description}`);
 }
 
 function encodeFrame(payload) { return concat(encodeVarInt(payload.length), payload); }

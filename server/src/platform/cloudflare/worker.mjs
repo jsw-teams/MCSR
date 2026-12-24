@@ -13,8 +13,39 @@ import {
   createJava1201SheepSpawnPackets,
   createJava1202NamedPlayerSpawnPacket,
   createJava1202PlayerInfoAddPacket,
+  translateJava1201PacketTo762,
+  translateJava1201PacketTo763,
   translateJava1201PacketTo764,
-  translateJava1201PacketTo765
+  translateJava1201PacketTo765,
+  translateJava764PacketTo765,
+  translateJava765PacketTo766,
+  translateJava1201PacketTo766,
+  translateJava765PacketTo767,
+  translateJava1201PacketTo767,
+  translateJava765PacketTo768,
+  translateJava1201PacketTo768,
+  translateJava765PacketTo769,
+  translateJava1201PacketTo769,
+  translateJava765PacketTo770,
+  translateJava1201PacketTo770,
+  translateJava765PacketTo771,
+  translateJava1201PacketTo771,
+  translateJava765PacketTo772,
+  translateJava1201PacketTo772,
+  translateJava765PacketTo773,
+  translateJava1201PacketTo773,
+  translateJava765PacketTo774,
+  translateJava1201PacketTo774,
+  translateJava765PacketTo775,
+  translateJava1201PacketTo775,
+  translateJava765PacketTo776,
+  translateJava1201PacketTo776,
+  translateJava765PacketTo777,
+  translateJava1201PacketTo777,
+  translateJava765PacketTo778,
+  translateJava1201PacketTo778,
+  translateJava765PacketTo779,
+  translateJava1201PacketTo779
 } from "../../core/java-1_20_1-world.mjs";
 import { handleSpectrumConnection } from "./spectrum-connect.mjs";
 import { McsrAdminStore, handleAdminRequest } from "./admin-api.mjs";
@@ -448,14 +479,60 @@ export class McsrRoom extends DurableObject {
 }
 
 function translateForPeer(packet, peer) {
+  if (peer.session.protocolVersion === 762) return translateJava1201PacketTo762(packet);
+  if (peer.session.protocolVersion === 779) return translateJava1201PacketTo779(packet);
+  if (peer.session.protocolVersion === 778) return translateJava1201PacketTo778(packet);
+  if (peer.session.protocolVersion === 777) return translateJava1201PacketTo777(packet);
+  if (peer.session.protocolVersion === 776) return translateJava1201PacketTo776(packet);
+  if (peer.session.protocolVersion === 775) return translateJava1201PacketTo775(packet);
+  if (peer.session.protocolVersion === 774) return translateJava1201PacketTo774(packet);
+  if (peer.session.protocolVersion === 773) return translateJava1201PacketTo773(packet);
+  if (peer.session.protocolVersion === 772) return translateJava1201PacketTo772(packet);
+  if (peer.session.protocolVersion === 771) return translateJava1201PacketTo771(packet);
+  if (peer.session.protocolVersion === 770) return translateJava1201PacketTo770(packet);
+  if (peer.session.protocolVersion === 769) return translateJava1201PacketTo769(packet);
+  if (peer.session.protocolVersion === 768) return translateJava1201PacketTo768(packet);
+  if (peer.session.protocolVersion === 767) return translateJava1201PacketTo767(packet);
+  if (peer.session.protocolVersion === 766) return translateJava1201PacketTo766(packet);
   if (peer.session.protocolVersion === 765) return translateJava1201PacketTo765(packet);
-  return peer.session.protocolVersion === 764 ? translateJava1201PacketTo764(packet) : packet;
+  if (peer.session.protocolVersion === 764) return translateJava1201PacketTo764(packet);
+  return translateJava1201PacketTo763(packet);
 }
 
 function playerInfoPacket(player, protocolVersion) {
-  return protocolVersion >= 764 ? createJava1202PlayerInfoAddPacket(player) : createJava1201PlayerInfoAddPacket(player);
+  const packet = protocolVersion >= 764 ? createJava1202PlayerInfoAddPacket(player) : createJava1201PlayerInfoAddPacket(player);
+  if (protocolVersion === 779) return translateJava765PacketTo779(translateJava764PacketTo765(packet));
+  if (protocolVersion === 778) return translateJava765PacketTo778(translateJava764PacketTo765(packet));
+  if (protocolVersion === 777) return translateJava765PacketTo777(translateJava764PacketTo765(packet));
+  if (protocolVersion === 776) return translateJava765PacketTo776(translateJava764PacketTo765(packet));
+  if (protocolVersion === 775) return translateJava765PacketTo775(translateJava764PacketTo765(packet));
+  if (protocolVersion === 774) return translateJava765PacketTo774(translateJava764PacketTo765(packet));
+  if (protocolVersion === 773) return translateJava765PacketTo773(translateJava764PacketTo765(packet));
+  if (protocolVersion === 772) return translateJava765PacketTo772(translateJava764PacketTo765(packet));
+  if (protocolVersion === 771) return translateJava765PacketTo771(translateJava764PacketTo765(packet));
+  if (protocolVersion === 770) return translateJava765PacketTo770(translateJava764PacketTo765(packet));
+  if (protocolVersion === 769) return translateJava765PacketTo769(translateJava764PacketTo765(packet));
+  if (protocolVersion === 768) return translateJava765PacketTo768(translateJava764PacketTo765(packet));
+  if (protocolVersion === 767) return translateJava765PacketTo767(translateJava764PacketTo765(packet));
+  if (protocolVersion === 766) return translateJava765PacketTo766(translateJava764PacketTo765(packet));
+  return protocolVersion === 765 ? translateJava764PacketTo765(packet) : packet;
 }
 
 function playerSpawnPacket(player, protocolVersion) {
-  return protocolVersion >= 764 ? createJava1202NamedPlayerSpawnPacket(player) : createJava1201NamedPlayerSpawnPacket(player);
+  const packet = protocolVersion >= 764 ? createJava1202NamedPlayerSpawnPacket(player) : createJava1201NamedPlayerSpawnPacket(player);
+  if (protocolVersion === 779) return translateJava765PacketTo779(translateJava764PacketTo765(packet));
+  if (protocolVersion === 778) return translateJava765PacketTo778(translateJava764PacketTo765(packet));
+  if (protocolVersion === 777) return translateJava765PacketTo777(translateJava764PacketTo765(packet));
+  if (protocolVersion === 776) return translateJava765PacketTo776(translateJava764PacketTo765(packet));
+  if (protocolVersion === 775) return translateJava765PacketTo775(translateJava764PacketTo765(packet));
+  if (protocolVersion === 774) return translateJava765PacketTo774(translateJava764PacketTo765(packet));
+  if (protocolVersion === 773) return translateJava765PacketTo773(translateJava764PacketTo765(packet));
+  if (protocolVersion === 772) return translateJava765PacketTo772(translateJava764PacketTo765(packet));
+  if (protocolVersion === 771) return translateJava765PacketTo771(translateJava764PacketTo765(packet));
+  if (protocolVersion === 770) return translateJava765PacketTo770(translateJava764PacketTo765(packet));
+  if (protocolVersion === 769) return translateJava765PacketTo769(translateJava764PacketTo765(packet));
+  if (protocolVersion === 768) return translateJava765PacketTo768(translateJava764PacketTo765(packet));
+  if (protocolVersion === 767) return translateJava765PacketTo767(translateJava764PacketTo765(packet));
+  if (protocolVersion === 766) return translateJava765PacketTo766(translateJava764PacketTo765(packet));
+  return protocolVersion === 765 ? translateJava764PacketTo765(packet) : packet;
 }
