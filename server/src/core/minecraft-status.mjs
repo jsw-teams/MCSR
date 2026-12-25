@@ -1,6 +1,7 @@
 import { protocolRegistry } from "./protocol-registry.mjs";
 import {
   translateJava1201PacketTo761,
+  translateJava1201PacketTo760,
   translateJava1201PacketTo762,
   createJava1201BlockChangePacket,
   createJava1201ChunkWindow,
@@ -49,6 +50,7 @@ import {
   translateJava1201PacketTo779
 } from "./java-1_20_1-world.mjs";
 import protocolIds761 from "./data/java-1.19.3-protocol-ids.json" with { type: "json" };
+import protocolIds760 from "./data/java-1.19.2-protocol-ids.json" with { type: "json" };
 import protocolIds768 from "./data/java-1.21.3-protocol-ids.json" with { type: "json" };
 import protocolIds769 from "./data/java-1.21.4-protocol-ids.json" with { type: "json" };
 import protocolIds770 from "./data/java-1.21.5-protocol-ids.json" with { type: "json" };
@@ -289,6 +291,7 @@ export function advanceSession(previous, chunk, options = {}) {
       }
 
       if (next.phase === "play") {
+        if (next.protocolVersion === 760 && protocolIds760.ignoredServerboundIds.includes(packet.value)) continue;
         if (next.protocolVersion === 776 && packet.value === 0x3e) {
           validateOptionalEntityId(body);
           continue;
@@ -421,6 +424,8 @@ export function advanceSession(previous, chunk, options = {}) {
                   ? packet.value : protocolIds769.serverboundTo768[packet.value]
               ] ?? protocolIds769.serverboundTo768[packet.value] ?? packet.value)
             : map766ServerboundPacket(packet.value)
+          : next.protocolVersion === 760
+          ? map760ServerboundPacket(packet.value)
           : next.protocolVersion === 761
           ? map761ServerboundPacket(packet.value)
           : next.protocolVersion === 764
@@ -496,6 +501,7 @@ export function advanceUdpDatagram(datagram, options = {}) {
 }
 
 function translateOutboundPacket(frame, protocolVersion, entityId) {
+  if (protocolVersion === 760) return translateJava1201PacketTo760(frame);
   if (protocolVersion === 779) return translateJava1201PacketTo779(frame, entityId);
   if (protocolVersion === 778) return translateJava1201PacketTo778(frame, entityId);
   if (protocolVersion === 777) return translateJava1201PacketTo777(frame, entityId);
@@ -543,6 +549,10 @@ function map764ServerboundPacket(packetId) {
 
 function map761ServerboundPacket(packetId) {
   return Number(protocolIds761.serverboundTo763[packetId] ?? packetId);
+}
+
+function map760ServerboundPacket(packetId) {
+  return Number(protocolIds760.serverboundTo763[packetId] ?? packetId);
 }
 
 function map765ServerboundPacket(packetId) {

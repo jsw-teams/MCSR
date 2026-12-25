@@ -2,6 +2,7 @@ import fs from "node:fs";
 
 const targets = [
   ["1.20.1", 763, "1.20.1", "84194a2f286ef7c14ed7ce0090dba59902951553"],
+  ["1.19.2", 760, "1.19.2", "f69c284232d7c7580bd89a5a4931c3581eae1378"],
   ["1.19.4", 762, "1.19.4", "8f3112a1049751cc472ec13e397eade5336ca7ae"],
   ["1.19.3", 761, "1.19.3", "c9df48efed58511cdd0213c56b9013a7b5c9ac1f"],
   ["1.20.2", 764, "1.20.2", "5b868151bd02b41319f54c8d4061b8cae84e665c"],
@@ -190,7 +191,7 @@ for (const [gameVersion, protocolVersion, outputVersion, serverSha1] of targets)
 }
 
 fs.writeFileSync("server/src/core/data/canonical-block-states.json", JSON.stringify({
-  source: "union of Mojang official Java server reports from 1.19.3 through 26.4.1; original 1.20.1 block-state IDs are preserved",
+  source: "union of Mojang official Java server reports from 1.19.2 through 26.4.1; original 1.20.1 block-state IDs are preserved",
   originalCanonicalStateCount, states: canonicalStates
 }));
 console.log(JSON.stringify({ originalCanonicalStateCount, unionStateCount: canonicalStates.length, generated }));

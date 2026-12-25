@@ -4,6 +4,8 @@ import { ProtocolRegistry, protocolRegistry } from "../src/core/protocol-registr
 
 test("registry selects exact edition and protocol without cross-edition fallback", () => {
   const java = protocolRegistry.resolve("java", 763);
+  assert.equal(protocolRegistry.resolve("java", 760).gameVersion, "1.19.2");
+  assert.deepEqual(protocolRegistry.resolve("java", 760).releaseVersions, ["1.19.1", "1.19.2"]);
   assert.equal(java.gameVersion, "1.20.1");
   assert.deepEqual(java.releaseVersions, ["1.20", "1.20.1"]);
   assert.deepEqual(java.transports, ["tcp", "websocket"]);
@@ -42,7 +44,7 @@ test("registry selects exact edition and protocol without cross-edition fallback
 
 test("registry lists only exact adapters with implemented login and play paths", () => {
   const all = protocolRegistry.list();
-  assert.deepEqual(all.filter((entry) => entry.edition === "java").map((entry) => entry.protocolVersion), [761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779]);
+  assert.deepEqual(all.filter((entry) => entry.edition === "java").map((entry) => entry.protocolVersion), [760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779]);
   assert.deepEqual(all.filter((entry) => entry.edition === "bedrock"), []);
 });
 

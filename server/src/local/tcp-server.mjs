@@ -14,6 +14,7 @@ import {
   createJava1202NamedPlayerSpawnPacket,
   createJava1202PlayerInfoAddPacket,
   translateJava1201PacketTo761,
+  translateJava1201PacketTo760,
   translateJava1201PacketTo762,
   translateJava1201PacketTo764,
   translateJava1201PacketTo765,
@@ -229,6 +230,7 @@ export function createTcpServer({ host = "127.0.0.1", port = 25565, options = de
 }
 
 function translateForPeer(packet, peer) {
+  if (peer.session.protocolVersion === 760) return translateJava1201PacketTo760(packet);
   if (peer.session.protocolVersion === 761) return translateJava1201PacketTo761(packet);
   if (peer.session.protocolVersion === 762) return translateJava1201PacketTo762(packet);
   if (peer.session.protocolVersion === 779) return translateJava1201PacketTo779(packet);
@@ -252,6 +254,7 @@ function translateForPeer(packet, peer) {
 
 function playerInfoPacket(player, protocolVersion) {
   const packet = protocolVersion >= 764 ? createJava1202PlayerInfoAddPacket(player) : createJava1201PlayerInfoAddPacket(player);
+  if (protocolVersion === 760) return translateJava1201PacketTo760(packet);
   if (protocolVersion === 761) return translateJava1201PacketTo761(packet);
   if (protocolVersion === 779) return translateJava765PacketTo779(translateJava764PacketTo765(packet));
   if (protocolVersion === 778) return translateJava765PacketTo778(translateJava764PacketTo765(packet));
@@ -272,6 +275,7 @@ function playerInfoPacket(player, protocolVersion) {
 
 function playerSpawnPacket(player, protocolVersion) {
   const packet = protocolVersion >= 764 ? createJava1202NamedPlayerSpawnPacket(player) : createJava1201NamedPlayerSpawnPacket(player);
+  if (protocolVersion === 760) return translateJava1201PacketTo760(packet);
   if (protocolVersion === 761) return translateJava1201PacketTo761(packet);
   if (protocolVersion === 779) return translateJava765PacketTo779(translateJava764PacketTo765(packet));
   if (protocolVersion === 778) return translateJava765PacketTo778(translateJava764PacketTo765(packet));

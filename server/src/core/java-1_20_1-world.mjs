@@ -2,6 +2,9 @@ const encoder = new TextEncoder();
 import itemBlockStates from "./data/java-1.20.1-item-block-states.json" with { type: "json" };
 import networkRegistryData from "./data/java-1.20.1-network-registries.json" with { type: "json" };
 import blockStateIds763 from "./data/java-1.20.1-block-state-ids.json" with { type: "json" };
+import contentIds760 from "./data/java-1.19.2-content-ids.json" with { type: "json" };
+import blockStateIds760 from "./data/java-1.19.2-block-state-ids.json" with { type: "json" };
+import protocolIds760 from "./data/java-1.19.2-protocol-ids.json" with { type: "json" };
 import contentIds762 from "./data/java-1.19.4-content-ids.json" with { type: "json" };
 import blockStateIds762 from "./data/java-1.19.4-block-state-ids.json" with { type: "json" };
 import contentIds761 from "./data/java-1.19.3-content-ids.json" with { type: "json" };
@@ -165,10 +168,13 @@ export function createJava1201LoginPackets(username, options = {}) {
       .flatMap((entity) => createJava1201SheepSpawnPackets(entity, protocolVersion)),
     encodePacket(0x3c, encodeInitialPosition(spawnYaw, spawnPitch))
   ];
-  const packets = CONFIGURATION_PROTOCOLS.has(protocolVersion)
-    ? addJava1202ChunkBatch(packets763.filter((packet) => readEncodedPacketId(packet) !== 0x6b)
-      .map((packet) => translateJava1201PacketTo764(packet, entityId)))
+  const packetsForProtocol = protocolVersion === 760
+    ? packets763.filter((packet) => readEncodedPacketId(packet) !== 0x6b)
     : packets763;
+  const packets = CONFIGURATION_PROTOCOLS.has(protocolVersion)
+    ? addJava1202ChunkBatch(packetsForProtocol.filter((packet) => readEncodedPacketId(packet) !== 0x6b)
+      .map((packet) => translateJava1201PacketTo764(packet, entityId)))
+    : packetsForProtocol;
 
   return { packets, uuid, player: {
     username, uuid: bytesToHex(uuid), entityId, gameMode: 1, x: 0.5, y: 65, z: 0.5, yaw: spawnYaw, pitch: spawnPitch,
@@ -348,7 +354,7 @@ function encodeChunkTail(chunkX, chunkZ, blockOverrides, biomeId = 0, protocolVe
   packet.varInt(chunkData.byteLength);
   packet.raw(chunkData);
   packet.varInt(0); // block entities
-  if (protocolVersion === 761 || protocolVersion === 762) packet.u8(1); // trustEdges exists in protocols 761 and 762 chunk data
+  if (protocolVersion === 760 || protocolVersion === 761 || protocolVersion === 762) packet.u8(1); // trustEdges exists in protocols 760–762 chunk data
   packet.varInt(1); packet.i64(SKY_MASK);
   packet.varInt(0); // block light mask
   packet.varInt(1); packet.i64(EMPTY_SKY_MASK);
@@ -492,6 +498,7 @@ export function java1201IsItem(itemId, itemName, protocolVersion = 763) {
 }
 
 function contentIdsForProtocol(protocolVersion) {
+  if (protocolVersion === 760) return contentIds760;
   if (protocolVersion === 761) return contentIds761;
   if (protocolVersion === 762) return contentIds762;
   if (protocolVersion >= 779) return contentIds779;
@@ -514,6 +521,7 @@ function contentIdsForProtocol(protocolVersion) {
 }
 
 function blockStateIdsForProtocol(protocolVersion) {
+  if (protocolVersion === 760) return blockStateIds760;
   if (protocolVersion === 761) return blockStateIds761;
   if (protocolVersion === 762) return blockStateIds762;
   if (protocolVersion >= 779) return blockStateIds779;
@@ -645,6 +653,76 @@ export function translateJava1201PacketTo761(frame) {
   const targetId = protocolIds761.clientboundFrom763[packetId];
   if (targetId === undefined) throw new Error(`no Java protocol 761 outbound mapping for protocol 763 packet ${packetId}`);
   return encodePacket(Number(targetId), translatedBody);
+}
+
+export function translateJava1201PacketTo760(frame) {
+  const packetId = readEncodedPacketId(frame);
+  if (packetId === 0x0a) {
+    const translated = translateCanonicalBlockChange(frame, frame, 760);
+    const body = packetBody(translated);
+    return encodePacket(Number(protocolIds760.clientboundFrom763[packetId]), body);
+  }
+  const length = readVarIntAt(frame, 0);
+  const encodedId = readVarIntAt(frame, length.next);
+  const body = frame.subarray(encodedId.next);
+  if (packetId === 0x3a) return translatePlayerInfoAddTo760(body);
+  if (packetId === 0x39) return translatePlayerInfoRemoveTo760(body);
+
+  const payloadTranslated = translateJava1201PacketTo762(frame);
+  const translatedBody = packetBody(payloadTranslated);
+  const targetId = protocolIds760.clientboundFrom763[packetId];
+  if (targetId === undefined) {
+    throw new Error(`no Java protocol 760 outbound mapping for protocol 763 packet ${packetId}`);
+  }
+  const nativeBody = packetId === 0x3c
+    ? concat(translatedBody, Uint8Array.of(0)) // protocol 760 position includes dismountVehicle
+    : translatedBody;
+  return encodePacket(Number(targetId), nativeBody);
+}
+
+function translatePlayerInfoAddTo760(body) {
+  if (body[0] !== 0x01) throw new Error("unsupported protocol 763 player-info action for protocol 760");
+  const count = readVarIntAt(body, 1);
+  if (count.value !== 1) throw new Error("protocol 760 player-info translation expects one player");
+  const uuidOffset = count.next;
+  const usernameOffset = uuidOffset + 16;
+  if (usernameOffset > body.byteLength) throw new Error("truncated protocol 763 player-info UUID");
+  const usernameLength = readVarIntAt(body, usernameOffset);
+  const usernameEnd = usernameLength.next + usernameLength.value;
+  if (usernameEnd > body.byteLength) throw new Error("truncated protocol 763 player-info username");
+  const propertyCount = readVarIntAt(body, usernameEnd);
+  if (propertyCount.value !== 0 || propertyCount.next !== body.byteLength) {
+    throw new Error("unsupported protocol 763 player-info properties for protocol 760");
+  }
+  const output = new Writer();
+  output.varInt(0); // protocol 760 add_player action
+  output.varInt(1);
+  output.raw(body.subarray(uuidOffset, usernameOffset));
+  output.raw(body.subarray(usernameOffset, usernameEnd));
+  output.varInt(0); // profile properties
+  output.varInt(1); // creative game mode
+  output.varInt(0); // latency
+  output.u8(0); // no display name
+  output.u8(0); // no chat crypto session
+  return encodePacket(Number(protocolIds760.clientboundFrom763[0x3a]), output.finish());
+}
+
+function translatePlayerInfoRemoveTo760(body) {
+  const count = readVarIntAt(body, 0);
+  if (count.value !== 1 || count.next + 16 !== body.byteLength) {
+    throw new Error("invalid protocol 763 player-remove payload for protocol 760");
+  }
+  const output = new Writer();
+  output.varInt(4); // protocol 760 remove_player action
+  output.varInt(1);
+  output.raw(body.subarray(count.next));
+  return encodePacket(Number(protocolIds760.clientboundFrom763[0x3a]), output.finish());
+}
+
+function packetBody(frame) {
+  const length = readVarIntAt(frame, 0);
+  const packetId = readVarIntAt(frame, length.next);
+  return frame.subarray(packetId.next);
 }
 
 function removeTrailingPortalCooldown(body) {

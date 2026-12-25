@@ -28,12 +28,42 @@ function prismarinePlayPackets(document, direction) {
 }
 
 const prismarine762 = JSON.parse(fs.readFileSync(".tooling/vm-test/prismarine-1.19.4-protocol.json", "utf8"));
+const prismarine760 = JSON.parse(fs.readFileSync(".tooling/vm-test/prismarine-1.19.2-protocol.json", "utf8"));
 const prismarine761 = JSON.parse(fs.readFileSync(".tooling/vm-test/prismarine-1.19.3-protocol.json", "utf8"));
 const prismarine763 = JSON.parse(fs.readFileSync(".tooling/vm-test/prismarine-1.20-protocol.json", "utf8"));
 const p762Clientbound = prismarinePlayPackets(prismarine762, "toClient");
 const p763Clientbound = prismarinePlayPackets(prismarine763, "toClient");
 const p762Serverbound = prismarinePlayPackets(prismarine762, "toServer");
 const p763Serverbound = prismarinePlayPackets(prismarine763, "toServer");
+const p760Clientbound = prismarinePlayPackets(prismarine760, "toClient");
+const p760Serverbound = prismarinePlayPackets(prismarine760, "toServer");
+const p760ClientboundFrom763 = {};
+const p760ServerboundTo763 = {};
+for (const [name, sourceId] of p763Clientbound) {
+  const targetId = p760Clientbound.get(name);
+  if (targetId !== undefined) p760ClientboundFrom763[sourceId] = targetId;
+}
+for (const [name, sourceId] of p760Serverbound) {
+  const targetId = p763Serverbound.get(name);
+  if (targetId !== undefined) p760ServerboundTo763[sourceId] = targetId;
+}
+fs.writeFileSync("server/src/core/data/java-1.19.2-protocol-ids.json", JSON.stringify({
+  source: {
+    protocolVersion: 760,
+    previousProtocolVersion: 763,
+    reference: "PrismarineJS minecraft-data protocol.json for Java 1.19.2 and 1.20; pinned protocol registry source commit 0472b895985a7be903a86dfd8ce814c1edb8d8d2"
+  },
+  clientboundFrom763: p760ClientboundFrom763,
+  serverboundTo763: p760ServerboundTo763,
+  ignoredServerboundIds: [p760Serverbound.get("chat_preview")]
+}));
+console.log(JSON.stringify({
+  targetVersion: "1.19.2",
+  protocolVersion: 760,
+  clientboundMappings: Object.keys(p760ClientboundFrom763).length,
+  serverboundMappings: Object.keys(p760ServerboundTo763).length,
+  ignoredServerboundIds: [p760Serverbound.get("chat_preview")]
+}));
 const p762ClientboundFrom763 = {};
 const p762ServerboundTo763 = {};
 for (const [name, sourceId] of p763Clientbound) {

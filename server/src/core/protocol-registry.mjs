@@ -34,6 +34,13 @@ export const protocolRegistry = new ProtocolRegistry();
 
 protocolRegistry.register({
   edition: "java",
+  gameVersion: "1.19.2",
+  protocolVersion: 760,
+  releaseVersions: ["1.19.1", "1.19.2"],
+  transports: ["tcp", "websocket"],
+});
+protocolRegistry.register({
+  edition: "java",
   gameVersion: "1.19.3",
   protocolVersion: 761,
   transports: ["tcp", "websocket"],

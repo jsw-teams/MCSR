@@ -21,7 +21,10 @@ import contentIds779 from "../src/core/data/java-26.4.1-content-ids.json" with {
 import blockStateIds779 from "../src/core/data/java-26.4.1-block-state-ids.json" with { type: "json" };
 import networkRegistryData779 from "../src/core/data/java-26.4.1-network-registries.json" with { type: "json" };
 import protocolIds761 from "../src/core/data/java-1.19.3-protocol-ids.json" with { type: "json" };
+import protocolIds760 from "../src/core/data/java-1.19.2-protocol-ids.json" with { type: "json" };
 import contentIds761 from "../src/core/data/java-1.19.3-content-ids.json" with { type: "json" };
+import contentIds760 from "../src/core/data/java-1.19.2-content-ids.json" with { type: "json" };
+import blockStateIds760 from "../src/core/data/java-1.19.2-block-state-ids.json" with { type: "json" };
 import blockStateIds761 from "../src/core/data/java-1.19.3-block-state-ids.json" with { type: "json" };
 import blockStateIds763 from "../src/core/data/java-1.20.1-block-state-ids.json" with { type: "json" };
 import contentIds762 from "../src/core/data/java-1.19.4-content-ids.json" with { type: "json" };
@@ -184,6 +187,56 @@ test("Durable Object routes protocol 762 block placement and sheep attacks into 
     legacy.client.destroy();
   }
   await waitForPlayersAbsent(["DoJava1194", "DoJava1201For762"]);
+});
+
+test("Durable Object routes protocol 760 players, block edits, and sheep attacks through one canonical world", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For760");
+  const oldClient = await connectProtocol760(tcpPort, "DoJava1192");
+  assert.equal(await roomHasPlayer("DoJava1192"), true, "protocol 760 remains in the Durable Object after world entry");
+  const nativeClientbound = (id) => Number(protocolIds760.clientboundFrom763[id]);
+  const nativeServerbound = (id) => {
+    const mapping = Object.entries(protocolIds760.serverboundTo763).find(([, target]) => Number(target) === id);
+    assert.ok(mapping, `protocol 760 maps protocol 763 serverbound packet ${id}`);
+    return Number(mapping[0]);
+  };
+  try {
+    oldClient.client.write(makePositionPacketWithId(2.5, 65, 0.5, nativeServerbound(0x14)));
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x68,
+      "protocol 760 movement reaches the protocol 763 peer");
+    const nativeItem = contentIds760.items.acacia_button;
+    const nativeState = contentIds760.itemBlockStates[nativeItem];
+    const canonicalState = Number(blockStateIds760.toCanonical[nativeState]);
+    const p763State = Number(blockStateIds763.toProtocol[canonicalState]);
+    oldClient.client.write(concat(
+      encodeFrame(concat(encodeVarInt(6), Uint8Array.of(0, 0, 0, 1), encodeString("preview"))),
+      makeProtocol761CreativeSlotPacket(nativeServerbound(0x2b), 36, nativeItem),
+      makeProtocol761BlockPlacePacket(nativeServerbound(0x31), 2, 64, 0, 1, 67)
+    ));
+    await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x06),
+      "protocol 760 ignores chat preview and processes the following block action");
+    const oldBlock = await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x0a),
+      "protocol 760 receives its native block state");
+    assert.equal(readVarIntMaybe(oldBlock, readVarIntMaybe(oldBlock, 0).next + 8).value, nativeState,
+      "protocol 760 block update uses the official 1.19.2 state ID");
+    const p763Block = await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the protocol 760 world edit");
+    assert.equal(readVarIntMaybe(p763Block, readVarIntMaybe(p763Block, 0).next + 8).value, p763State,
+      "the shared Durable Object broadcasts the canonical block identity");
+
+    oldClient.client.write(makeProtocol761EntityAttackPacket(nativeServerbound(0x10), 0x7fff0002));
+    await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x52),
+      "protocol 760 receives sheep metadata");
+    await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x1c),
+      "protocol 760 receives the sheep hurt event");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x52, "protocol 763 receives translated sheep metadata");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x1c, "protocol 763 receives the sheep hurt event");
+  } finally {
+    oldClient.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1192", "DoJava1201For760"]);
 });
 
 test("Durable Object routes protocol 761 block placement and sheep attacks into the protocol 763 room", {
@@ -825,6 +878,29 @@ async function connectProtocol762(port, username) {
     if (index === 63) throw new Error("initial Java 1.19.4 position packet was not received");
   }
   assert.ok(initialFrames.some((frame) => readPacketId(frame) === 0x28), "protocol 762 receives Join Game");
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol760(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 760), makeLoginStart(username)));
+  const positionPacketId = Number(protocolIds760.clientboundFrom763[0x3c]);
+  const joinPacketId = Number(protocolIds760.clientboundFrom763[0x28]);
+  const chunkPacketId = Number(protocolIds760.clientboundFrom763[0x24]);
+  const initialFrames = [];
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error("initial Java 1.19.2 position packet was not received");
+  }
+  assert.ok(initialFrames.some((frame) => readPacketId(frame) === joinPacketId),
+    "protocol 760 receives Join Game");
+  assert.equal(initialFrames.filter((frame) => readPacketId(frame) === chunkPacketId).length, 9,
+    "protocol 760 receives nine chunks");
+  assert.equal(initialFrames.at(-1).at(-1), 0, "protocol 760 position includes dismountVehicle=false");
   return { client, reader, initialFrames };
 }
 

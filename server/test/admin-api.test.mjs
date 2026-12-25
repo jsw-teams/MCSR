@@ -12,8 +12,9 @@ test("admin API requires a configured bearer token and reports exact protocol ad
   const response = await handleAdminRequest(adminRequest("/admin/v1/protocols"), env);
   assert.equal(response.status, 200);
   const result = await response.json();
-  assert.equal(result.adapters.length, 19);
+  assert.equal(result.adapters.length, 20);
   const byProtocol = new Map(result.adapters.map((adapter) => [adapter.protocolVersion, adapter]));
+  assert.deepEqual(byProtocol.get(760).releaseVersions, ["1.19.1", "1.19.2"]);
   assert.deepEqual(byProtocol.get(761).releaseVersions, ["1.19.3"]);
   assert.deepEqual(byProtocol.get(762).releaseVersions, ["1.19.4"]);
   assert.deepEqual(byProtocol.get(763).releaseVersions, ["1.20", "1.20.1"]);

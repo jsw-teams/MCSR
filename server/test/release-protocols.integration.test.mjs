@@ -15,6 +15,7 @@ import {
   java1201BiomeIdForProtocol,
   java1201BlockStateForItem,
   java1201IsItem,
+  translateJava1201PacketTo760,
   translateJava1201PacketTo761,
   translateJava1201PacketTo762,
   translateJava1201PacketTo764,
@@ -38,6 +39,8 @@ import {
   translateJava765PacketTo778,
   translateJava765PacketTo779,
   createJava1201LoginPackets,
+  createJava1201PlayerInfoAddPacket,
+  createJava1201PlayerRemovePacket,
   translateJava764PacketTo765,
   createJava1205ConfigurationPackets
 } from "../src/core/java-1_20_1-world.mjs";
@@ -45,6 +48,9 @@ import {
 const javaReleaseData = JSON.parse(readFileSync(new URL("../src/core/data/java-release-protocols.json", import.meta.url)));
 const bedrockProtocolData = JSON.parse(readFileSync(new URL("../src/core/data/bedrock-protocol-milestones.json", import.meta.url)));
 const canonicalBlockStates = JSON.parse(readFileSync(new URL("../src/core/data/canonical-block-states.json", import.meta.url)));
+const contentIds760 = JSON.parse(readFileSync(new URL("../src/core/data/java-1.19.2-content-ids.json", import.meta.url)));
+const blockStateIds760 = JSON.parse(readFileSync(new URL("../src/core/data/java-1.19.2-block-state-ids.json", import.meta.url)));
+const protocolIds760 = JSON.parse(readFileSync(new URL("../src/core/data/java-1.19.2-protocol-ids.json", import.meta.url)));
 const contentIds761 = JSON.parse(readFileSync(new URL("../src/core/data/java-1.19.3-content-ids.json", import.meta.url)));
 const blockStateIds761 = JSON.parse(readFileSync(new URL("../src/core/data/java-1.19.3-block-state-ids.json", import.meta.url)));
 const protocolIds761 = JSON.parse(readFileSync(new URL("../src/core/data/java-1.19.3-protocol-ids.json", import.meta.url)));
@@ -237,6 +243,144 @@ test("native TCP completes the Java 1.20.2 configuration exchange before enterin
     server.close();
     await once(server, "close");
   }
+});
+
+test("native TCP completes Java 1.19.2 protocol 760 login, legacy chunks, player-list translation, block placement, and entity interaction", async () => {
+  assert.deepEqual(javaReleaseData.protocols.filter((item) => item.protocol === 760).map((item) => item.version).sort(), ["1.19.1", "1.19.2"]);
+  assert.deepEqual(protocolRegistry.resolve("java", 760).releaseVersions, ["1.19.1", "1.19.2"]);
+  assert.equal(Object.keys(protocolIds760.clientboundFrom763).length, 104);
+  assert.equal(Object.keys(protocolIds760.serverboundTo763).length, 50);
+  assert.deepEqual(protocolIds760.ignoredServerboundIds, [6], "chat preview is an explicit protocol 760 no-op");
+  const nativeClientbound = (sourceId) => Number(protocolIds760.clientboundFrom763[sourceId]);
+  const nativeServerbound = (sourceId) => {
+    const mapping = Object.entries(protocolIds760.serverboundTo763)
+      .find(([, targetId]) => Number(targetId) === sourceId);
+    assert.ok(mapping, `protocol 760 has a native serverbound mapping for protocol 763 packet ${sourceId}`);
+    return Number(mapping[0]);
+  };
+
+  const server = createTcpServer({ host: "127.0.0.1", port: 0 });
+  await once(server, "listening");
+  const client = createConnection({ host: "127.0.0.1", port: server.address().port });
+  const reader = createFrameReader(client);
+  let modernClient;
+  try {
+    await once(client, "connect");
+    client.write(concatAll(makeHandshake(760, 2), encodeFrame(concatAll(
+      Uint8Array.of(0), encodeString("Java1192Client")
+    ))));
+    const initialFrames = [];
+    while (initialFrames.length < 40) {
+      const frame = await reader.next();
+      initialFrames.push(frame);
+      if (decodeVarInt(frame, 0).value === nativeClientbound(0x3c)) break;
+    }
+    const initialIds = initialFrames.map((frame) => decodeVarInt(frame, 0).value);
+    assert.equal(initialIds[0], 2, "protocol 760 enters Play directly after Login Success");
+    assert.ok(initialIds.includes(nativeClientbound(0x28)), "protocol 760 receives native Join Game");
+    const join = initialFrames.find((frame) => decodeVarInt(frame, 0).value === nativeClientbound(0x28));
+    assert.equal(join.at(-1), 0, "protocol 760 Join Game omits the portal-cooldown field");
+    assert.equal(initialIds.filter((id) => id === nativeClientbound(0x24)).length, 9,
+      "protocol 760 receives all nine native chunk packets");
+    const firstChunk = initialFrames.find((frame) => decodeVarInt(frame, 0).value === nativeClientbound(0x24));
+    assert.equal(readProtocol762ChunkTrustEdges(firstChunk, nativeClientbound(0x24)), true,
+      "protocol 760 chunk data contains trustEdges after block entities");
+    assert.equal(initialFrames.at(-1).at(-1), 0, "protocol 760 position packet includes dismountVehicle=false");
+
+    modernClient = createConnection({ host: "127.0.0.1", port: server.address().port });
+    const modernReader = createFrameReader(modernClient);
+    await once(modernClient, "connect");
+    modernClient.write(concatAll(makeHandshake(763, 2), encodeFrame(concatAll(
+      Uint8Array.of(0), encodeString("Java1201For1192")
+    ))));
+    let modernPositionSeen = false;
+    for (let index = 0; index < 40 && !modernPositionSeen; index++) {
+      modernPositionSeen = decodeVarInt(await modernReader.next(), 0).value === 0x3c;
+    }
+    assert.equal(modernPositionSeen, true, "protocol 763 joins the same live multiplayer room");
+    const p760PlayerInfo = await reader.next();
+    assert.equal(decodeVarInt(p760PlayerInfo, 0).value, nativeClientbound(0x3a));
+    assert.equal(decodeVarInt(p760PlayerInfo, decodeVarInt(p760PlayerInfo, 0).next).value, 0,
+      "protocol 760 player info uses its add_player action enum");
+    assert.deepEqual([decodeVarInt(await reader.next(), 0).value, decodeVarInt(await modernReader.next(), 0).value],
+      [nativeClientbound(0x03), 0x3a], "player-list and player-spawn announcements cross the protocol boundary");
+    assert.equal(decodeVarInt(await modernReader.next(), 0).value, 0x03,
+      "protocol 763 receives the protocol 760 player's entity spawn");
+
+    const moved = new Uint8Array(25);
+    const movedView = new DataView(moved.buffer);
+    movedView.setFloat64(0, 2.5, false);
+    movedView.setFloat64(8, 65, false);
+    movedView.setFloat64(16, 0.5, false);
+    moved[24] = 1;
+    client.write(encodeFrame(concat(encodeVarInt(nativeServerbound(0x14)), moved)));
+    const movement = await modernReader.next();
+    assert.equal(decodeVarInt(movement, 0).value, 0x68, "protocol 763 receives translated protocol 760 movement");
+    const movementBodyOffset = decodeVarInt(movement, 0).next;
+    const movementEntityId = decodeVarInt(movement, movementBodyOffset);
+    assert.equal(new DataView(movement.buffer, movement.byteOffset + movementEntityId.next,
+      movement.byteLength - movementEntityId.next).getFloat64(0, false), 2.5,
+    "the translated entity teleport carries the protocol 760 player position");
+
+    const itemId = contentIds760.items.acacia_button;
+    const nativeStateId = contentIds760.itemBlockStates[itemId];
+    const canonicalStateId = blockStateIds760.toCanonical[nativeStateId];
+    client.write(concatAll(
+      encodeFrame(concatAll(encodeVarInt(6), Uint8Array.of(0, 0, 0, 1), encodeString("preview"))),
+      makeProtocol761CreativeSlotPacket(nativeServerbound(0x2b), 36, itemId),
+      makeProtocol761BlockPlacePacket(nativeServerbound(0x31), 0, 64, 0, 1, 31)
+    ));
+    assert.equal(decodeVarInt(await reader.next(), 0).value, nativeClientbound(0x06),
+      "protocol 760 ignores chat preview and processes the following block action");
+    const change = await reader.next();
+    assert.equal(decodeVarInt(change, 0).value, nativeClientbound(0x0a));
+    assert.equal(readBlockChangeState(change, nativeClientbound(0x0a)), nativeStateId,
+      "protocol 760 receives its official block-state ID");
+    const modernChange = await modernReader.next();
+    assert.equal(readBlockChangeState(modernChange), 8716, "protocol 763 receives the shared canonical state natively");
+    assert.equal(server.worldBlocks["0,65,0"], canonicalStateId);
+
+    client.write(makeProtocol761EntityAttackPacket(nativeServerbound(0x10), server.worldEntities[0].entityId));
+    assert.deepEqual([decodeVarInt(await reader.next(), 0).value, decodeVarInt(await reader.next(), 0).value],
+      [nativeClientbound(0x52), nativeClientbound(0x1c)], "protocol 760 receives sheep metadata and hurt event");
+    assert.deepEqual([decodeVarInt(await modernReader.next(), 0).value, decodeVarInt(await modernReader.next(), 0).value],
+      [0x52, 0x1c], "protocol 763 receives the same shared entity interaction");
+    assert.equal(server.worldEntities[0].health, 7);
+  } finally {
+    client.destroy();
+    modernClient?.destroy();
+    server.close();
+    await once(server, "close");
+  }
+});
+
+test("protocol 760 packet translation covers player-list and legacy Join Game, chunk, light, respawn, sign, and position layouts", () => {
+  const lightBody = concatAll(encodeVarInt(3), encodeVarInt(-2), Uint8Array.of(0x41, 0x42));
+  const light = translateJava1201PacketTo760(encodeFrame(concat(encodeVarInt(0x27), lightBody)));
+  assert.equal(readFramedPacketId(light), protocolIds760.clientboundFrom763[0x27]);
+  assert.deepEqual(packetBody(light), concatAll(encodeVarInt(3), encodeVarInt(-2), Uint8Array.of(1, 0x41, 0x42)));
+  const position = translateJava1201PacketTo760(encodeFrame(concat(encodeVarInt(0x3c), Uint8Array.of(1, 2, 3))));
+  assert.deepEqual(packetBody(position), Uint8Array.of(1, 2, 3, 0));
+  const respawn = translateJava1201PacketTo760(encodeFrame(concat(encodeVarInt(0x41), Uint8Array.of(0x11, 0x22, 0))));
+  assert.deepEqual(packetBody(respawn), Uint8Array.of(0x11, 0x22));
+  const coordinates = Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8);
+  const multiBlock = translateJava1201PacketTo760(encodeFrame(concatAll(
+    encodeVarInt(0x43), coordinates, Uint8Array.of(0x31, 0x32)
+  )));
+  assert.deepEqual(packetBody(multiBlock), concatAll(coordinates, Uint8Array.of(0), Uint8Array.of(0x31, 0x32)));
+  const sign = translateJava1201PacketTo760(encodeFrame(concatAll(
+    encodeVarInt(0x31), coordinates, Uint8Array.of(1)
+  )));
+  assert.deepEqual(packetBody(sign), coordinates);
+  const add = translateJava1201PacketTo760(createJava1201PlayerInfoAddPacket({
+    uuid: "00000000-0000-0000-0000-000000000001", username: "Protocol760", entityId: 4,
+    x: 0, y: 65, z: 0, yaw: 0, pitch: 0
+  }));
+  assert.equal(readFramedPacketId(add), protocolIds760.clientboundFrom763[0x3a]);
+  assert.equal(decodeVarInt(packetBody(add), 0).value, 0);
+  const remove = translateJava1201PacketTo760(createJava1201PlayerRemovePacket("00000000-0000-0000-0000-000000000001"));
+  assert.equal(readFramedPacketId(remove), protocolIds760.clientboundFrom763[0x3a]);
+  assert.equal(decodeVarInt(packetBody(remove), 0).value, 4);
 });
 
 test("native TCP completes Java 1.19.3 protocol 761 login, chunks, block placement, and mixed-version entity interaction", async () => {
@@ -1179,6 +1323,7 @@ test("native TCP completes Java 1.21.11 protocol 774 configuration and gameplay"
 
 test("official block-state mappings round-trip nontrivial item states across every implemented Java protocol", () => {
   const releases = [
+    [760, "1.19.2"],
     [761, "1.19.3"],
     [762, "1.19.4"],
     [764, "1.20.2"], [765, "1.20.4"], [766, "1.20.5"], [767, "1.21.1"],
@@ -1187,6 +1332,7 @@ test("official block-state mappings round-trip nontrivial item states across eve
     [776, "26.2"], [777, "26.3"], [778, "26.4"], [779, "26.4.1"]
   ];
   const translators = new Map([
+    [760, translateJava1201PacketTo760],
     [761, translateJava1201PacketTo761],
     [762, translateJava1201PacketTo762],
     [764, translateJava1201PacketTo764], [765, translateJava1201PacketTo765],
