@@ -1,7 +1,104 @@
 const encoder = new TextEncoder();
+import { deflateSync } from "node:zlib";
 import itemBlockStates from "./data/java-1.20.1-item-block-states.json" with { type: "json" };
 import networkRegistryData from "./data/java-1.20.1-network-registries.json" with { type: "json" };
+import networkRegistryData754 from "./data/java-1.16.5-network-registries.json" with { type: "json" };
+import networkRegistryData753 from "./data/java-1.16.3-network-registries.json" with { type: "json" };
+import networkRegistryData736 from "./data/java-1.16.1-network-registries.json" with { type: "json" };
+import networkRegistryData756 from "./data/java-1.17.1-network-registries.json" with { type: "json" };
+import networkRegistryData757 from "./data/java-1.18.1-network-registries.json" with { type: "json" };
+import networkRegistryData758 from "./data/java-1.18.2-network-registries.json" with { type: "json" };
+import contentIds578 from "./data/java-1.15.2-content-ids.json" with { type: "json" };
+import blockStateIds578 from "./data/java-1.15.2-block-state-ids.json" with { type: "json" };
+import protocolIds578 from "./data/java-1.15.2-protocol-ids.json" with { type: "json" };
+import protocolIds573 from "./data/java-1.15-protocol-ids.json" with { type: "json" };
+import protocolIds575 from "./data/java-1.15.1-protocol-ids.json" with { type: "json" };
+import contentIds498 from "./data/java-1.14.4-content-ids.json" with { type: "json" };
+import blockStateIds498 from "./data/java-1.14.4-block-state-ids.json" with { type: "json" };
+import protocolIds498 from "./data/java-1.14.4-protocol-ids.json" with { type: "json" };
+import protocolIds490 from "./data/java-1.14.3-protocol-ids.json" with { type: "json" };
+import protocolIds485 from "./data/java-1.14.2-protocol-ids.json" with { type: "json" };
+import protocolIds480 from "./data/java-1.14.1-protocol-ids.json" with { type: "json" };
+import protocolIds477 from "./data/java-1.14-protocol-ids.json" with { type: "json" };
+import contentIds404 from "./data/java-1.13.2-content-ids.json" with { type: "json" };
+import contentIds110 from "./data/java-1.9.4-content-ids.json" with { type: "json" };
+import contentIds210 from "./data/java-1.10.2-content-ids.json" with { type: "json" };
+import contentIds316 from "./data/java-1.11.2-content-ids.json" with { type: "json" };
+import contentIds315 from "./data/java-1.11-content-ids.json" with { type: "json" };
+import contentIds340 from "./data/java-1.12.2-content-ids.json" with { type: "json" };
+import contentIds338 from "./data/java-1.12.1-content-ids.json" with { type: "json" };
+import contentIds335 from "./data/java-1.12-content-ids.json" with { type: "json" };
+import contentIds401 from "./data/java-1.13.1-content-ids.json" with { type: "json" };
+import contentIds393 from "./data/java-1.13-content-ids.json" with { type: "json" };
+import blockStateIds404 from "./data/java-1.13.2-block-state-ids.json" with { type: "json" };
+import blockStateIds110 from "./data/java-1.9.4-block-state-ids.json" with { type: "json" };
+import blockStateIds210 from "./data/java-1.10.2-block-state-ids.json" with { type: "json" };
+import blockStateIds316 from "./data/java-1.11.2-block-state-ids.json" with { type: "json" };
+import blockStateIds340 from "./data/java-1.12.2-block-state-ids.json" with { type: "json" };
+import blockStateIds338 from "./data/java-1.12.1-block-state-ids.json" with { type: "json" };
+import blockStateIds335 from "./data/java-1.12-block-state-ids.json" with { type: "json" };
+import blockStateIds401 from "./data/java-1.13.1-block-state-ids.json" with { type: "json" };
+import blockStateIds393 from "./data/java-1.13-block-state-ids.json" with { type: "json" };
+import protocolIds404 from "./data/java-1.13.2-protocol-ids.json" with { type: "json" };
+import protocolIds110 from "./data/java-1.9.4-protocol-ids.json" with { type: "json" };
+import protocolIds109 from "./data/java-1.9.2-protocol-ids.json" with { type: "json" };
+import protocolIds108 from "./data/java-1.9.1-protocol-ids.json" with { type: "json" };
+import protocolIds107 from "./data/java-1.9-protocol-ids.json" with { type: "json" };
+import protocolIds47 from "./data/java-1.8.9-protocol-ids.json" with { type: "json" };
+import contentIds47 from "./data/java-1.8.9-content-ids.json" with { type: "json" };
+import blockStateIds47 from "./data/java-1.8.9-block-state-ids.json" with { type: "json" };
+import protocolIds5 from "./data/java-1.7.10-protocol-ids.json" with { type: "json" };
+import protocolIds210 from "./data/java-1.10.2-protocol-ids.json" with { type: "json" };
+import protocolIds316 from "./data/java-1.11.2-protocol-ids.json" with { type: "json" };
+import protocolIds315 from "./data/java-1.11-protocol-ids.json" with { type: "json" };
+import protocolIds340 from "./data/java-1.12.2-protocol-ids.json" with { type: "json" };
+import protocolIds338 from "./data/java-1.12.1-protocol-ids.json" with { type: "json" };
+import protocolIds335 from "./data/java-1.12-protocol-ids.json" with { type: "json" };
+import protocolIds401 from "./data/java-1.13.1-protocol-ids.json" with { type: "json" };
+import protocolIds393 from "./data/java-1.13-protocol-ids.json" with { type: "json" };
 import blockStateIds763 from "./data/java-1.20.1-block-state-ids.json" with { type: "json" };
+import contentIds754 from "./data/java-1.16.5-content-ids.json" with { type: "json" };
+import contentIds753 from "./data/java-1.16.3-content-ids.json" with { type: "json" };
+import contentIds736 from "./data/java-1.16.1-content-ids.json" with { type: "json" };
+import blockStateIds754 from "./data/java-1.16.5-block-state-ids.json" with { type: "json" };
+import blockStateIds753 from "./data/java-1.16.3-block-state-ids.json" with { type: "json" };
+import blockStateIds736 from "./data/java-1.16.1-block-state-ids.json" with { type: "json" };
+import protocolIds754 from "./data/java-1.16.5-protocol-ids.json" with { type: "json" };
+import protocolIds753 from "./data/java-1.16.3-protocol-ids.json" with { type: "json" };
+import protocolIds736 from "./data/java-1.16.1-protocol-ids.json" with { type: "json" };
+import protocolIds735 from "./data/java-1.16-protocol-ids.json" with { type: "json" };
+// The official 1.16.2 and 1.16.3 reports and Play registrations were compared directly.
+// Their state/content/registry tables and translated packet IDs are byte-for-byte equivalent.
+const networkRegistryData751 = networkRegistryData753;
+const contentIds751 = contentIds753;
+const blockStateIds751 = blockStateIds753;
+const protocolIds751 = protocolIds753;
+// 1.16 and 1.16.1 share the 17,104 official block states, item registry, and dimension codec.
+const networkRegistryData735 = networkRegistryData736;
+const contentIds735 = contentIds736;
+const blockStateIds735 = blockStateIds736;
+// Mojang's available official generated block report is from 1.15.2. The 1.15
+// and 1.15.1 Play registrations match 1.15.2 in both directions and reuse its
+// item and block-state tables until their own official reports are available.
+const contentIds573 = contentIds578;
+const contentIds575 = contentIds578;
+const blockStateIds573 = blockStateIds578;
+const blockStateIds575 = blockStateIds578;
+import contentIds755 from "./data/java-1.17-content-ids.json" with { type: "json" };
+import blockStateIds755 from "./data/java-1.17-block-state-ids.json" with { type: "json" };
+import protocolIds755 from "./data/java-1.17-protocol-ids.json" with { type: "json" };
+import contentIds756 from "./data/java-1.17.1-content-ids.json" with { type: "json" };
+import blockStateIds756 from "./data/java-1.17.1-block-state-ids.json" with { type: "json" };
+import protocolIds756 from "./data/java-1.17.1-protocol-ids.json" with { type: "json" };
+import contentIds757 from "./data/java-1.18.1-content-ids.json" with { type: "json" };
+import blockStateIds757 from "./data/java-1.18.1-block-state-ids.json" with { type: "json" };
+import protocolIds757 from "./data/java-1.18.1-protocol-ids.json" with { type: "json" };
+import contentIds758 from "./data/java-1.18.2-content-ids.json" with { type: "json" };
+import blockStateIds758 from "./data/java-1.18.2-block-state-ids.json" with { type: "json" };
+import protocolIds758 from "./data/java-1.18.2-protocol-ids.json" with { type: "json" };
+import contentIds759 from "./data/java-1.19-content-ids.json" with { type: "json" };
+import blockStateIds759 from "./data/java-1.19-block-state-ids.json" with { type: "json" };
+import protocolIds759 from "./data/java-1.19-protocol-ids.json" with { type: "json" };
 import contentIds760 from "./data/java-1.19.2-content-ids.json" with { type: "json" };
 import blockStateIds760 from "./data/java-1.19.2-block-state-ids.json" with { type: "json" };
 import protocolIds760 from "./data/java-1.19.2-protocol-ids.json" with { type: "json" };
@@ -80,6 +177,7 @@ const SKY_MASK = bitRange(4 - MIN_LIGHT_SECTION, 20 - MIN_LIGHT_SECTION);
 const EMPTY_SKY_MASK = bitRange(0, 3 - MIN_LIGHT_SECTION);
 const EMPTY_BLOCK_MASK = bitRange(0, MAX_LIGHT_SECTION - MIN_LIGHT_SECTION);
 const FLOAT_REGISTRY_FIELDS = new Set([
+  "minecraft:dimension.ambient_light",
   "minecraft:dimension_type.ambient_light",
   "minecraft:damage_type.exhaustion",
   "minecraft:trim_material.item_model_index",
@@ -90,7 +188,7 @@ const DOUBLE_REGISTRY_FIELDS = new Set([
   "minecraft:dimension_type.coordinate_scale",
   "minecraft:worldgen/biome.effects.mood_sound.offset"
 ]);
-const LONG_REGISTRY_FIELDS = new Set(["minecraft:dimension_type.fixed_time"]);
+const LONG_REGISTRY_FIELDS = new Set(["minecraft:dimension.fixed_time", "minecraft:dimension_type.fixed_time"]);
 const CONFIGURATION_PROTOCOLS = new Set([764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779]);
 const PROTOCOL_765_PACKET_IDS = new Map([
   [0x50, 0x52], // update view position
@@ -154,7 +252,25 @@ export function createJava1201LoginPackets(username, options = {}) {
   if (protocolVersion >= 763) join.varInt(0); // portal cooldown was added in protocol 763
 
   const packets763 = [
-    encodePacket(0x28, join.finish()),
+    encodePacket(0x28, protocolVersion >= 393 && protocolVersion <= 404
+      ? encodeJava113JoinGame(entityId)
+      : protocolVersion >= 477 && protocolVersion <= 498
+      ? encodeJava1144JoinGame(entityId)
+      : protocolVersion <= 578 && protocolVersion >= 573
+      ? encodeJava1152JoinGame(entityId)
+      : protocolVersion === 735 || protocolVersion === 736
+      ? encodeJava1161JoinGame(entityId, protocolVersion === 735 ? networkRegistryData735 : networkRegistryData736)
+      : protocolVersion === 751
+      ? encodeJava117JoinGame(entityId, networkRegistryData751)
+      : protocolVersion === 753
+      ? encodeJava117JoinGame(entityId, networkRegistryData753)
+      : protocolVersion === 754
+      ? encodeJava117JoinGame(entityId, networkRegistryData754)
+      : protocolVersion === 755 || protocolVersion === 756
+      ? encodeJava117JoinGame(entityId, networkRegistryData756)
+      : protocolVersion === 757 || protocolVersion === 758
+        ? encodeJava118JoinGame(entityId, protocolVersion === 757 ? networkRegistryData757 : networkRegistryData758)
+        : join.finish()),
     encodePacket(0x6b, encodeFeatureFlags()),
     encodePacket(0x0c, Uint8Array.of(2, 0)),
     encodePacket(0x34, encodeAbilities()),
@@ -168,8 +284,9 @@ export function createJava1201LoginPackets(username, options = {}) {
       .flatMap((entity) => createJava1201SheepSpawnPackets(entity, protocolVersion)),
     encodePacket(0x3c, encodeInitialPosition(spawnYaw, spawnPitch))
   ];
-  const packetsForProtocol = protocolVersion === 760
-    ? packets763.filter((packet) => readEncodedPacketId(packet) !== 0x6b)
+  const packetsForProtocol = protocolVersion <= 760
+    ? packets763.filter((packet) => readEncodedPacketId(packet) !== 0x6b &&
+      !(protocolVersion <= 756 && readEncodedPacketId(packet) === 0x5c))
     : packets763;
   const packets = CONFIGURATION_PROTOCOLS.has(protocolVersion)
     ? addJava1202ChunkBatch(packetsForProtocol.filter((packet) => readEncodedPacketId(packet) !== 0x6b)
@@ -334,6 +451,21 @@ export function createJava1201ChunkPacket(chunkX, chunkZ, blockOverrides = {}, b
 }
 
 function encodeChunkTail(chunkX, chunkZ, blockOverrides, biomeId = 0, protocolVersion = 763) {
+  if (protocolVersion === 4 || protocolVersion === 5) return encodeJava17ChunkTail(chunkX, chunkZ, blockOverrides, biomeId);
+  if (protocolVersion === 47) return encodeJava18ChunkTail(chunkX, chunkZ, blockOverrides, biomeId);
+  if (protocolVersion === 107 || protocolVersion === 108 || protocolVersion === 109 || protocolVersion === 110 || protocolVersion === 210 || protocolVersion === 315 || protocolVersion === 316 || protocolVersion === 335 || protocolVersion === 338 || protocolVersion === 340) {
+    return encodeJava1122ChunkTail(chunkX, chunkZ, blockOverrides, biomeId, protocolVersion);
+  }
+  if (protocolVersion >= 393 && protocolVersion <= 404) return encodeJava113ChunkTail(chunkX, chunkZ, blockOverrides, biomeId, protocolVersion);
+  if (protocolVersion >= 477 && protocolVersion <= 498) return encodeJava1144ChunkTail(chunkX, chunkZ, blockOverrides, biomeId);
+  if (protocolVersion <= 578 && protocolVersion >= 573) return encodeJava1152ChunkTail(chunkX, chunkZ, blockOverrides, biomeId);
+  if (protocolVersion === 735 || protocolVersion === 736) return encodeJava1161ChunkTail(chunkX, chunkZ, blockOverrides, biomeId);
+  if (protocolVersion === 751 || protocolVersion === 753 || protocolVersion === 754) {
+    return encodeJava116ChunkTail(chunkX, chunkZ, blockOverrides, biomeId, protocolVersion);
+  }
+  if (protocolVersion === 755 || protocolVersion === 756) {
+    return encodeJava117ChunkTail(chunkX, chunkZ, blockOverrides, biomeId, protocolVersion);
+  }
   const sections = new Writer();
   const blockStateIds = blockStateIdsForProtocol(protocolVersion);
   for (let sectionY = -4; sectionY < 20; sectionY++) {
@@ -354,7 +486,7 @@ function encodeChunkTail(chunkX, chunkZ, blockOverrides, biomeId = 0, protocolVe
   packet.varInt(chunkData.byteLength);
   packet.raw(chunkData);
   packet.varInt(0); // block entities
-  if (protocolVersion === 760 || protocolVersion === 761 || protocolVersion === 762) packet.u8(1); // trustEdges exists in protocols 760–762 chunk data
+  if (protocolVersion >= 757 && protocolVersion <= 762) packet.u8(1); // legacy chunk trustEdges field
   packet.varInt(1); packet.i64(SKY_MASK);
   packet.varInt(0); // block light mask
   packet.varInt(1); packet.i64(EMPTY_SKY_MASK);
@@ -366,6 +498,333 @@ function encodeChunkTail(chunkX, chunkZ, blockOverrides, biomeId = 0, protocolVe
   }
   packet.varInt(0); // block light arrays
   return packet.finish();
+}
+
+function encodeJava17ChunkTail(chunkX, chunkZ, blockOverrides, biomeId) {
+  const blockIds = new Uint8Array(16 * 4096);
+  const metadata = new Uint8Array(16 * 2048);
+  const blockLight = new Uint8Array(16 * 2048);
+  const skyLight = new Uint8Array(16 * SKY_LIGHT.byteLength);
+  const add = new Uint8Array(16 * 2048);
+  let addBitMap = 0;
+  for (let sectionY = 0; sectionY < 16; sectionY++) {
+    const states = sectionData(sectionY, chunkX, chunkZ, blockOverrides);
+    const stateIds = new Uint16Array(states.length);
+    const blockOffset = sectionY * 4096;
+    const nibbleOffset = sectionY * 2048;
+    for (let index = 0; index < states.length; index++) {
+      const state = Number(blockStateIds47.toProtocol[states[index]] ?? 16);
+      stateIds[index] = state;
+      blockIds[blockOffset + index] = (state >>> 4) & 0xff;
+      const nibbleIndex = nibbleOffset + (index >>> 1);
+      metadata[nibbleIndex] |= (state & 0x0f) << ((index & 1) * 4);
+      const upperId = state >>> 12;
+      if (upperId !== 0) {
+        addBitMap |= 1 << sectionY;
+        add[nibbleIndex] |= upperId << ((index & 1) * 4);
+      }
+    }
+    skyLight.set(SKY_LIGHT, sectionY * SKY_LIGHT.byteLength);
+  }
+  const raw = new Writer();
+  raw.raw(blockIds);
+  raw.raw(metadata);
+  raw.raw(blockLight);
+  raw.raw(skyLight);
+  if (addBitMap !== 0) {
+    for (let sectionY = 0; sectionY < 16; sectionY++) {
+      if ((addBitMap & (1 << sectionY)) !== 0) raw.raw(add.subarray(sectionY * 2048, (sectionY + 1) * 2048));
+    }
+  }
+  for (let index = 0; index < 256; index++) raw.u8(biomeId);
+  const compressed = deflateSync(raw.finish(), { level: 6 });
+  const body = new Writer();
+  body.u8(1); // full column
+  body.i16(0xffff); // all sixteen 1.7 sections
+  body.i16(addBitMap);
+  body.i32(compressed.byteLength);
+  body.raw(compressed);
+  return body.finish();
+}
+
+function encodeJava1152ChunkTail(chunkX, chunkZ, blockOverrides, biomeId) {
+  const sections = new Writer();
+  const blockStateIds = blockStateIdsForProtocol(578);
+  for (let sectionY = 0; sectionY < 16; sectionY++) {
+    const values = sectionData(sectionY, chunkX, chunkZ, blockOverrides);
+    const nonAir = values.reduce((count, state) => count + (state === 0 ? 0 : 1), 0);
+    sections.i16(nonAir);
+    const wireValues = Uint16Array.from(values, (state) => Number(blockStateIds.toProtocol[state] ?? 0));
+    writePalettedContainer(sections, wireValues, 4096, 4, 14);
+  }
+
+  const chunk = new Writer();
+  chunk.u8(1); // ground-up: full column and biome data follow
+  chunk.varInt(0xffff); // all sixteen sections
+  chunk.raw(encodeLegacy117Heightmaps());
+  for (let index = 0; index < 1024; index++) chunk.i32(biomeId);
+  const sectionBytes = sections.finish();
+  chunk.varInt(sectionBytes.byteLength);
+  chunk.raw(sectionBytes);
+  chunk.varInt(0); // block entities
+  return chunk.finish();
+}
+
+function encodeJava1144ChunkTail(chunkX, chunkZ, blockOverrides, biomeId) {
+  const sections = new Writer();
+  for (let sectionY = 0; sectionY < 16; sectionY++) {
+    const values = sectionData(sectionY, chunkX, chunkZ, blockOverrides);
+    const nonAir = values.reduce((count, state) => count + (state === 0 ? 0 : 1), 0);
+    sections.i16(nonAir);
+    const wireValues = Uint16Array.from(values, (state) => Number(blockStateIds498.toProtocol[state] ?? 0));
+    writePalettedContainer(sections, wireValues, 4096, 4, 14);
+  }
+  const chunkData = new Writer();
+  chunkData.raw(sections.finish());
+  for (let index = 0; index < 256; index++) chunkData.u8(biomeId);
+  const data = chunkData.finish();
+  const chunk = new Writer();
+  chunk.u8(1); // ground-up continuous
+  chunk.varInt(0xffff);
+  chunk.raw(encodeLegacy117Heightmaps());
+  chunk.varInt(data.byteLength);
+  chunk.raw(data);
+  chunk.varInt(0); // block entities
+  return chunk.finish();
+}
+
+function encodeJava113ChunkTail(chunkX, chunkZ, blockOverrides, biomeId, protocolVersion) {
+  const blockStateIds = blockStateIdsForProtocol(protocolVersion);
+  const chunkData = new Writer();
+  for (let sectionY = 0; sectionY < 16; sectionY++) {
+    const canonicalValues = sectionData(sectionY, chunkX, chunkZ, blockOverrides);
+    const wireValues = Uint16Array.from(canonicalValues, (state) => Number(blockStateIds.toProtocol[state] ?? 0));
+    writeLegacy113PaletteSection(chunkData, wireValues);
+    chunkData.raw(new Uint8Array(2048)); // block light
+    chunkData.raw(SKY_LIGHT); // open-sky light; all sections are client-visible in this flat world
+  }
+  for (let index = 0; index < 256; index++) chunkData.u8(biomeId);
+  const data = chunkData.finish();
+  const packet = new Writer();
+  packet.u8(1); // ground-up continuous; includes biome data
+  packet.varInt(0xffff); // all sixteen sections in the 0..255 dimension
+  packet.varInt(data.byteLength);
+  packet.raw(data);
+  packet.varInt(0); // block entities
+  return packet.finish();
+}
+
+function encodeJava1122ChunkTail(chunkX, chunkZ, blockOverrides, biomeId, protocolVersion) {
+  const blockStateIds = blockStateIdsForProtocol(protocolVersion);
+  const chunkData = new Writer();
+  for (let sectionY = 0; sectionY < 16; sectionY++) {
+    const values = sectionData(sectionY, chunkX, chunkZ, blockOverrides);
+    for (const state of values) chunkData.i16(Number(blockStateIds.toProtocol[state] ?? 16));
+    chunkData.raw(new Uint8Array(2048)); // block light
+    chunkData.raw(SKY_LIGHT);
+  }
+  for (let index = 0; index < 256; index++) chunkData.u8(biomeId);
+  const data = chunkData.finish();
+  const packet = new Writer();
+  packet.u8(1); // full column; all sections and biome data follow
+  packet.varInt(0xffff);
+  packet.varInt(data.byteLength);
+  packet.raw(data);
+  packet.varInt(0); // block entities
+  return packet.finish();
+}
+
+function encodeJava18ChunkTail(chunkX, chunkZ, blockOverrides, biomeId) {
+  const chunkData = new Writer();
+  for (let sectionY = 0; sectionY < 16; sectionY++) {
+    const values = sectionData(sectionY, chunkX, chunkZ, blockOverrides);
+    for (const state of values) chunkData.i16(Number(blockStateIds47.toProtocol[state] ?? 16));
+    chunkData.raw(new Uint8Array(2048));
+    chunkData.raw(SKY_LIGHT);
+  }
+  for (let index = 0; index < 256; index++) chunkData.u8(biomeId);
+  const data = chunkData.finish();
+  const packet = new Writer();
+  packet.u8(1); // ground-up full column
+  packet.i16(-1); // all sixteen 1.8 sections
+  packet.varInt(data.byteLength);
+  packet.raw(data);
+  return packet.finish();
+}
+
+function writeLegacy113PaletteSection(writer, values) {
+  const palette = [...new Set(values)];
+  const bits = Math.max(4, Math.ceil(Math.log2(palette.length)));
+  const localPalette = bits <= 8;
+  const packedBits = localPalette ? bits : 13;
+  writer.u8(packedBits);
+  if (localPalette) {
+    const paletteIndex = new Map(palette.map((state, index) => [state, index]));
+    writer.varInt(palette.length);
+    for (const state of palette) writer.varInt(state);
+    writeLegacy113PackedArray(writer, values, packedBits, (state) => paletteIndex.get(state));
+  } else {
+    writer.varInt(0); // global palette marker
+    writeLegacy113PackedArray(writer, values, packedBits, (state) => state);
+  }
+}
+
+function writeLegacy113PackedArray(writer, values, bits, mapValue) {
+  const words = new BigUint64Array(Math.ceil(values.length * bits / 64));
+  const mask = (1n << BigInt(bits)) - 1n;
+  for (let index = 0; index < values.length; index++) {
+    const value = BigInt(mapValue(values[index]));
+    const bitIndex = index * bits;
+    const wordIndex = Math.floor(bitIndex / 64);
+    const shift = bitIndex % 64;
+    words[wordIndex] |= (value & mask) << BigInt(shift);
+    if (shift + bits > 64) words[wordIndex + 1] |= value >> BigInt(64 - shift);
+  }
+  writer.varInt(words.length);
+  for (const word of words) writer.i64(BigInt.asIntN(64, word));
+}
+
+function encodeJava116ChunkTail(chunkX, chunkZ, blockOverrides, biomeId, protocolVersion) {
+  const sections = new Writer();
+  const blockStateIds = blockStateIdsForProtocol(protocolVersion);
+  for (let sectionY = 0; sectionY < 16; sectionY++) {
+    const values = sectionData(sectionY, chunkX, chunkZ, blockOverrides);
+    const nonAir = values.reduce((count, state) => count + (state === 0 ? 0 : 1), 0);
+    sections.i16(nonAir);
+    const wireValues = Uint16Array.from(values, (state) => Number(blockStateIds.toProtocol[state] ?? 0));
+    writePalettedContainer(sections, wireValues, 4096, 4, 14);
+  }
+
+  const chunk = new Writer();
+  chunk.u8(1); // groundUp: all column sections and biome cells are sent
+  chunk.varInt(0xffff); // all sixteen sections
+  chunk.raw(encodeLegacy117Heightmaps());
+  chunk.varInt(1024);
+  for (let index = 0; index < 1024; index++) chunk.varInt(biomeId);
+  const sectionBytes = sections.finish();
+  chunk.varInt(sectionBytes.byteLength);
+  chunk.raw(sectionBytes);
+  chunk.varInt(0); // block entities
+  return chunk.finish();
+}
+
+function encodeJava1161ChunkTail(chunkX, chunkZ, blockOverrides, biomeId) {
+  const sections = new Writer();
+  const blockStateIds = blockStateIdsForProtocol(736);
+  for (let sectionY = 0; sectionY < 16; sectionY++) {
+    const values = sectionData(sectionY, chunkX, chunkZ, blockOverrides);
+    const nonAir = values.reduce((count, state) => count + (state === 0 ? 0 : 1), 0);
+    sections.i16(nonAir);
+    const wireValues = Uint16Array.from(values, (state) => Number(blockStateIds.toProtocol[state] ?? 0));
+    writePalettedContainer(sections, wireValues, 4096, 4, 14);
+  }
+
+  const chunk = new Writer();
+  chunk.u8(1); // groundUp: all column sections and biome cells are sent
+  chunk.u8(0); // ignoreOldData: false
+  chunk.varInt(0xffff); // all sixteen sections
+  chunk.raw(encodeLegacy117Heightmaps());
+  for (let index = 0; index < 1024; index++) chunk.i32(biomeId);
+  const sectionBytes = sections.finish();
+  chunk.varInt(sectionBytes.byteLength);
+  chunk.raw(sectionBytes);
+  chunk.varInt(0); // block entities
+  return chunk.finish();
+}
+
+function encodeJava117ChunkTail(chunkX, chunkZ, blockOverrides, biomeId, protocolVersion) {
+  const sections = new Writer();
+  const blockStateIds = blockStateIdsForProtocol(protocolVersion);
+  for (let sectionY = 0; sectionY < 16; sectionY++) {
+    const values = sectionData(sectionY, chunkX, chunkZ, blockOverrides);
+    const nonAir = values.reduce((count, state) => count + (state === 0 ? 0 : 1), 0);
+    sections.i16(nonAir);
+    const wireValues = Uint16Array.from(values, (state) => Number(blockStateIds.toProtocol[state] ?? 0));
+    writePalettedContainer(sections, wireValues, 4096, 4, 15);
+  }
+
+  const packet = new Writer();
+  packet.varInt(1); packet.i64(0xffffn); // all sixteen overworld sections are present
+  packet.raw(encodeLegacy117Heightmaps());
+  packet.varInt(1024); // four-by-four-by-four biome cells in each of sixteen sections
+  for (let index = 0; index < 1024; index++) packet.varInt(biomeId);
+  const chunkData = sections.finish();
+  packet.varInt(chunkData.byteLength);
+  packet.raw(chunkData);
+  packet.varInt(0); // block entities
+  return packet.finish();
+}
+
+function encodeLegacy117Heightmaps() {
+  const valuesPerLong = Math.floor(64 / 9);
+  const packed = new BigInt64Array(Math.ceil(256 / valuesPerLong));
+  for (let index = 0; index < 256; index++) {
+    const longIndex = Math.floor(index / valuesPerLong);
+    const shift = BigInt((index % valuesPerLong) * 9);
+    packed[longIndex] |= 65n << shift; // flat world surface at y=64 in a min_y=0 dimension
+  }
+  const writer = new Writer();
+  writer.u8(10); writer.string("");
+  writeLongArrayTag(writer, "MOTION_BLOCKING", packed);
+  writeLongArrayTag(writer, "WORLD_SURFACE", packed);
+  writer.u8(0);
+  return writer.finish();
+}
+
+function createJava117LightPacket(chunkX, chunkZ) {
+  const body = new Writer();
+  body.varInt(chunkX);
+  body.varInt(chunkZ);
+  body.u8(1); // trustEdges
+  body.varInt(1); body.i64(bitRange(1, 17)); // sky sections y=0..16
+  body.varInt(0); // no block-light sections
+  body.varInt(1); body.i64(1n); // empty sky section below the world
+  body.varInt(1); body.i64(bitRange(0, 17)); // no block-light sections or boundaries
+  body.varInt(17);
+  for (let index = 0; index < 17; index++) {
+    body.varInt(SKY_LIGHT.byteLength);
+    body.raw(SKY_LIGHT);
+  }
+  body.varInt(0);
+  return encodePacket(0x27, body.finish()); // shared-core update_light packet ID
+}
+
+function createJava116LightPacket(chunkX, chunkZ) {
+  const body = new Writer();
+  body.varInt(chunkX);
+  body.varInt(chunkZ);
+  body.u8(1); // trustEdges
+  body.varInt(0x3fffe); // sky light data for sections y=0..16 (mask bits 1..17)
+  body.varInt(0); // block light data
+  body.varInt(1); // empty sky section below the dimension
+  body.varInt(0x3ffff); // empty block light across all 18 light sections
+  for (let index = 0; index < 17; index++) body.raw(SKY_LIGHT);
+  return encodePacket(0x27, body.finish()); // shared-core update_light packet ID
+}
+
+function createJava1152LightPacket(chunkX, chunkZ) {
+  const body = new Writer();
+  body.varInt(chunkX);
+  body.varInt(chunkZ);
+  body.varInt(0x3fffe); // sky light data for sections y=0..16 (mask bits 1..17)
+  body.varInt(0); // block light data
+  body.varInt(1); // empty sky section below the dimension
+  body.varInt(0x3ffff); // empty block light across all 18 light sections
+  for (let index = 0; index < 17; index++) body.raw(SKY_LIGHT);
+  return encodePacket(0x27, body.finish()); // restBuffer ends after the 17 sky-light arrays
+}
+
+function createChunkPacketsForProtocol(chunkX, chunkZ, blockOverrides, biomeId, protocolVersion) {
+  const chunk = createJava1201ChunkPacket(chunkX, chunkZ, blockOverrides, biomeId, protocolVersion);
+  return (protocolVersion >= 393 && protocolVersion <= 404)
+    ? [chunk]
+    : (protocolVersion >= 477 && protocolVersion <= 498) || (protocolVersion <= 578 && protocolVersion >= 573)
+    ? [chunk, createJava1152LightPacket(chunkX, chunkZ)]
+    : protocolVersion === 735 || protocolVersion === 736 || protocolVersion === 751 || protocolVersion === 753 || protocolVersion === 754
+    ? [chunk, createJava116LightPacket(chunkX, chunkZ)]
+    : protocolVersion === 755 || protocolVersion === 756
+    ? [chunk, createJava117LightPacket(chunkX, chunkZ)]
+    : [chunk];
 }
 
 export function createJava1201BlockChangePacket(x, y, z, blockStateId) {
@@ -473,21 +932,28 @@ export function createJava1201ChunkWindow(centerX, centerZ, loadedKeys = [], blo
     for (let x = centerX - 1; x <= centerX + 1; x++) {
       const key = `${x},${z}`;
       if (loaded.has(key)) continue;
-      writes.push(createJava1201ChunkPacket(x, z, blockOverrides, biomeId, protocolVersion));
+      writes.push(...createChunkPacketsForProtocol(x, z, blockOverrides, biomeId, protocolVersion));
       loaded.add(key);
     }
   }
   return { writes, loadedKeys: [...loaded] };
 }
 
-export function java1201BlockStateForItem(itemId, protocolVersion = 763) {
+export function java1201BlockStateForItem(itemId, protocolVersion = 763, itemDamage = 0) {
   const contentIds = contentIdsForProtocol(protocolVersion);
   if (contentIds) {
+    const mappedDamageState = contentIds.itemDamageStates?.[`${itemId}:${itemDamage}`];
+    if (Number.isInteger(mappedDamageState)) return Number(mappedDamageState);
     const nativeBlockState = Number(contentIds.itemBlockStates[itemId] ?? 0);
     const blockStateIds = blockStateIdsForProtocol(protocolVersion);
     return blockStateIds ? Number(blockStateIds.toCanonical[nativeBlockState] ?? 0) : nativeBlockState;
   }
   return Number(itemBlockStates[itemId] ?? 0);
+}
+
+export function java1201NativeBlockStateForCanonical(canonicalStateId, protocolVersion = 763) {
+  const blockStateIds = blockStateIdsForProtocol(protocolVersion);
+  return Number(blockStateIds?.toProtocol[canonicalStateId] ?? canonicalStateId);
 }
 
 export function java1201IsItem(itemId, itemName, protocolVersion = 763) {
@@ -498,6 +964,32 @@ export function java1201IsItem(itemId, itemName, protocolVersion = 763) {
 }
 
 function contentIdsForProtocol(protocolVersion) {
+  if (protocolVersion === 4 || protocolVersion === 5 || protocolVersion === 47) return contentIds47;
+  if (protocolVersion === 107 || protocolVersion === 108 || protocolVersion === 109) return contentIds110;
+  if (protocolVersion === 110) return contentIds110;
+  if (protocolVersion === 210) return contentIds210;
+  if (protocolVersion === 315) return contentIds315;
+  if (protocolVersion === 316) return contentIds316;
+  if (protocolVersion === 335) return contentIds335;
+  if (protocolVersion === 338) return contentIds338;
+  if (protocolVersion === 340) return contentIds340;
+  if (protocolVersion === 393) return contentIds393;
+  if (protocolVersion === 401) return contentIds401;
+  if (protocolVersion === 404) return contentIds404;
+  if (protocolVersion >= 477 && protocolVersion <= 498) return contentIds498;
+  if (protocolVersion === 573) return contentIds573;
+  if (protocolVersion === 575) return contentIds575;
+  if (protocolVersion <= 578 && protocolVersion >= 573) return contentIds578;
+  if (protocolVersion === 735) return contentIds735;
+  if (protocolVersion === 736) return contentIds736;
+  if (protocolVersion === 751) return contentIds751;
+  if (protocolVersion === 753) return contentIds753;
+  if (protocolVersion === 754) return contentIds754;
+  if (protocolVersion === 755) return contentIds755;
+  if (protocolVersion === 756) return contentIds756;
+  if (protocolVersion === 757) return contentIds757;
+  if (protocolVersion === 758) return contentIds758;
+  if (protocolVersion === 759) return contentIds759;
   if (protocolVersion === 760) return contentIds760;
   if (protocolVersion === 761) return contentIds761;
   if (protocolVersion === 762) return contentIds762;
@@ -521,6 +1013,31 @@ function contentIdsForProtocol(protocolVersion) {
 }
 
 function blockStateIdsForProtocol(protocolVersion) {
+  if (protocolVersion === 4 || protocolVersion === 5 || protocolVersion === 47) return blockStateIds47;
+  if (protocolVersion === 107 || protocolVersion === 108 || protocolVersion === 109) return blockStateIds110;
+  if (protocolVersion === 110) return blockStateIds110;
+  if (protocolVersion === 210) return blockStateIds210;
+  if (protocolVersion === 315 || protocolVersion === 316) return blockStateIds316;
+  if (protocolVersion === 335) return blockStateIds335;
+  if (protocolVersion === 338) return blockStateIds338;
+  if (protocolVersion === 340) return blockStateIds340;
+  if (protocolVersion === 393) return blockStateIds393;
+  if (protocolVersion === 401) return blockStateIds401;
+  if (protocolVersion === 404) return blockStateIds404;
+  if (protocolVersion >= 477 && protocolVersion <= 498) return blockStateIds498;
+  if (protocolVersion === 573) return blockStateIds573;
+  if (protocolVersion === 575) return blockStateIds575;
+  if (protocolVersion <= 578 && protocolVersion >= 573) return blockStateIds578;
+  if (protocolVersion === 735) return blockStateIds735;
+  if (protocolVersion === 736) return blockStateIds736;
+  if (protocolVersion === 751) return blockStateIds751;
+  if (protocolVersion === 753) return blockStateIds753;
+  if (protocolVersion === 754) return blockStateIds754;
+  if (protocolVersion === 755) return blockStateIds755;
+  if (protocolVersion === 756) return blockStateIds756;
+  if (protocolVersion === 757) return blockStateIds757;
+  if (protocolVersion === 758) return blockStateIds758;
+  if (protocolVersion === 759) return blockStateIds759;
   if (protocolVersion === 760) return blockStateIds760;
   if (protocolVersion === 761) return blockStateIds761;
   if (protocolVersion === 762) return blockStateIds762;
@@ -561,7 +1078,9 @@ export function encodeJava1201Position(x, y, z) {
 function initialChunks(blockOverrides, biomeId = 0, protocolVersion = 763) {
   const chunks = [];
   for (let z = -1; z <= 1; z++) {
-    for (let x = -1; x <= 1; x++) chunks.push(createJava1201ChunkPacket(x, z, blockOverrides, biomeId, protocolVersion));
+    for (let x = -1; x <= 1; x++) {
+      chunks.push(...createChunkPacketsForProtocol(x, z, blockOverrides, biomeId, protocolVersion));
+    }
   }
   return chunks;
 }
@@ -618,6 +1137,268 @@ export function translateJava1201PacketTo763(frame) {
   return readEncodedPacketId(frame) === 0x0a ? translateCanonicalBlockChange(frame, frame, 763) : frame;
 }
 
+export function translateJava1201PacketTo755(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds755, 755);
+}
+
+export function translateJava1201PacketTo754(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds754, 754);
+}
+
+export function translateJava1201PacketTo753(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds753, 753);
+}
+
+export function translateJava1201PacketTo751(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds751, 751);
+}
+
+export function translateJava1201PacketTo735(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds735, 735);
+}
+
+export function translateJava1201PacketTo578(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds578, 578);
+}
+
+export function translateJava1201PacketTo573(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds573, 573);
+}
+
+export function translateJava1201PacketTo575(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds575, 575);
+}
+
+export function translateJava1201PacketTo498(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds498, 498);
+}
+
+export function translateJava1201PacketTo404(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds404, 404);
+}
+
+export function translateJava1201PacketTo340(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds340, 340);
+}
+
+export function translateJava1201PacketTo316(frame) {
+  return translateJava1201PacketToJava112Legacy(frame, protocolIds316, 316);
+}
+
+export function translateJava1201PacketTo315(frame) {
+  return translateJava1201PacketToJava112Legacy(frame, protocolIds315, 315);
+}
+
+export function translateJava1201PacketTo210(frame) {
+  return translateJava1201PacketToJava112Legacy(frame, protocolIds210, 210);
+}
+
+export function translateJava1201PacketTo110(frame) {
+  return translateJava1201PacketToJava112Legacy(frame, protocolIds110, 110);
+}
+
+export function translateJava1201PacketTo109(frame) {
+  return translateJava1201PacketToJava112Legacy(frame, protocolIds109, 109);
+}
+
+export function translateJava1201PacketTo108(frame) {
+  return translateJava1201PacketToJava112Legacy(frame, protocolIds108, 108);
+}
+
+export function translateJava1201PacketTo107(frame) {
+  return translateJava1201PacketToJava112Legacy(frame, protocolIds107, 107);
+}
+
+export function translateJava1201PacketTo47(frame) {
+  return translateJava1201PacketToJava112Legacy(frame, protocolIds47, 47);
+}
+
+export function translateJava1201PacketTo5(frame) {
+  const packetId = readEncodedPacketId(frame);
+  if (packetId === 0x06 || packetId === 0x27 || packetId === 0x4e || packetId === 0x4f || packetId === 0x5c) {
+    return new Uint8Array();
+  }
+  const packetLength = readVarIntAt(frame, 0);
+  const encodedId = readVarIntAt(frame, packetLength.next);
+  const body = frame.subarray(encodedId.next);
+  const targetId = protocolIds5.clientboundFrom763[packetId];
+  if (targetId === undefined) return new Uint8Array();
+  if (packetId === 0x28) {
+    if (body.byteLength < 4) throw new Error("truncated protocol 763 join-game packet");
+    return encodePacket(Number(targetId), encodeJava17JoinGame(new DataView(body.buffer, body.byteOffset, 4).getInt32(0, false)));
+  }
+  if (packetId === 0x01) {
+    return encodePacket(Number(targetId), translateLivingSpawnToLegacy(body, true, true, 0x7f));
+  }
+  if (packetId === 0x52) return encodePacket(Number(targetId), translateJava18EntityMetadata(body));
+  if (packetId === 0x0a) return translateJava17BlockChange(frame, Number(targetId));
+  if (packetId === 0x23) {
+    if (body.byteLength !== 8) throw new Error("invalid protocol 763 keep-alive payload");
+    const id = new DataView(body.buffer, body.byteOffset, 8).getBigInt64(0, false);
+    const oldBody = new Writer();
+    oldBody.i32(Number(BigInt.asIntN(32, id)));
+    return encodePacket(Number(targetId), oldBody.finish());
+  }
+  if (packetId === 0x3c) {
+    if (body.byteLength < 33) throw new Error("truncated protocol 763 player-position packet");
+    const teleport = readVarIntAt(body, 33);
+    if (teleport.next !== body.byteLength) throw new Error("invalid protocol 763 player-position trailing fields");
+    return encodePacket(Number(targetId), concat(body.subarray(0, 32), Uint8Array.of(0)));
+  }
+  if (packetId === 0x68) {
+    const entityId = readVarIntAt(body, 0);
+    if (body.byteLength !== entityId.next + 27) throw new Error("invalid protocol 763 entity-teleport packet");
+    const output = new Writer();
+    output.i32(entityId.value);
+    for (const coordinate of fixedPointCoordinates(body, entityId.next)) output.i32(coordinate);
+    output.raw(body.subarray(entityId.next + 24, entityId.next + 26));
+    return encodePacket(Number(targetId), output.finish());
+  }
+  if (packetId === 0x3e) return translateEntityDestroyToJava17(body, Number(targetId));
+  if (packetId === 0x57) {
+    const health = new DataView(body.buffer, body.byteOffset, body.byteLength);
+    if (body.byteLength < 9) throw new Error("truncated protocol 763 health packet");
+    const food = readVarIntAt(body, 4);
+    if (food.next + 4 !== body.byteLength) throw new Error("invalid protocol 763 health packet");
+    const saturation = new DataView(body.buffer, body.byteOffset + food.next, 4).getFloat32(0, false);
+    const output = new Writer();
+    output.f32(health.getFloat32(0, false));
+    output.i16(food.value);
+    output.f32(saturation);
+    return encodePacket(Number(targetId), output.finish());
+  }
+  if (packetId === 0x50) {
+    if (body.byteLength < 8) throw new Error("truncated protocol 763 spawn-position packet");
+    const location = decodeJava1201Position(body);
+    const output = new Writer();
+    output.i32(location.x); output.i32(location.y); output.i32(location.z);
+    return encodePacket(Number(targetId), output.finish());
+  }
+  if (packetId === 0x41) return encodePacket(Number(targetId), encodeJava17Respawn());
+  return encodePacket(Number(targetId), body);
+}
+
+export function createJava17PlayerInfoPacket(player, online = true) {
+  const body = new Writer();
+  body.mcString(player.username);
+  body.u8(online ? 1 : 0);
+  body.i16(online ? 0 : -1);
+  return encodePacket(Number(protocolIds5.clientboundFrom763[0x3a]), body.finish());
+}
+
+export function createJava17NamedPlayerSpawnPacket(player, protocolVersion = 5) {
+  const body = new Writer();
+  body.varInt(player.entityId);
+  if (protocolVersion >= 5) body.mcString(player.uuid);
+  body.mcString(player.username);
+  if (protocolVersion >= 5) body.varInt(0); // no profile properties in offline mode
+  for (const coordinate of [player.x, player.y, player.z]) body.i32(Math.trunc(coordinate * 32));
+  body.i8(angleByte(player.yaw));
+  body.i8(angleByte(player.pitch));
+  body.i16(0); // empty selected slot
+  body.u8(0x7f);
+  return encodePacket(Number(protocolIds5.clientboundFrom763[0x03]), body.finish());
+}
+
+export function translateJava1201PacketTo4(frame) {
+  return translateJava1201PacketTo5(frame);
+}
+
+function translateJava17BlockChange(frame, targetId) {
+  const body = packetBody(frame);
+  if (body.byteLength < 9) throw new Error("truncated canonical Java block-change packet");
+  const location = decodeJava1201Position(body);
+  const sourceState = readVarIntAt(body, 8);
+  if (sourceState.next !== body.byteLength) throw new Error("invalid canonical Java block-change packet");
+  const oldState = Number(blockStateIds47.toProtocol[sourceState.value] ?? 0);
+  const output = new Writer();
+  output.i32(location.x); output.u8(location.y & 0xff); output.i32(location.z);
+  output.varInt(oldState >>> 4);
+  output.u8(oldState & 0x0f);
+  return encodePacket(targetId, output.finish());
+}
+
+function translateEntityDestroyToJava17(body, targetId) {
+  const count = readVarIntAt(body, 0);
+  if (count.value > 127) throw new Error("protocol 5 entity-destroy packet exceeds its signed-byte count");
+  const output = new Writer();
+  output.i8(count.value);
+  let cursor = count.next;
+  for (let index = 0; index < count.value; index++) {
+    const entityId = readVarIntAt(body, cursor);
+    output.i32(entityId.value);
+    cursor = entityId.next;
+  }
+  if (cursor !== body.byteLength) throw new Error("protocol 763 entity-destroy packet has trailing bytes");
+  return encodePacket(targetId, output.finish());
+}
+
+function encodeJava17JoinGame(entityId) {
+  const output = new Writer();
+  output.i32(entityId);
+  output.u8(1); // creative
+  output.i8(0); // overworld
+  output.u8(2); // normal difficulty
+  output.u8(20);
+  output.mcString("flat");
+  return output.finish();
+}
+
+function encodeJava17Respawn() {
+  const output = new Writer();
+  output.i32(0); output.u8(2); output.u8(1); output.mcString("flat");
+  return output.finish();
+}
+
+export function translateJava1201PacketTo338(frame) {
+  return translateJava1201PacketToJava112Legacy(frame, protocolIds338, 338);
+}
+
+export function translateJava1201PacketTo335(frame) {
+  return translateJava1201PacketToJava112Legacy(frame, protocolIds335, 335);
+}
+
+function translateJava1201PacketToJava112Legacy(frame, protocolIds, protocolVersion) {
+  const translated = translateJava1201PacketToLegacy(frame, protocolIds, protocolVersion);
+  if (translated.byteLength === 0 || readEncodedPacketId(frame) !== 0x23) return translated;
+  const body = packetBody(translated);
+  if (body.byteLength !== 8) throw new Error(`invalid canonical keep-alive payload for Java protocol ${protocolVersion}`);
+  const id = new DataView(body.buffer, body.byteOffset, body.byteLength).getBigInt64(0, false);
+  return encodePacket(Number(protocolIds.clientboundFrom763[0x23]), encodeVarInt(Number(BigInt.asIntN(32, id))));
+}
+
+export function translateJava1201PacketTo401(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds401, 401);
+}
+
+export function translateJava1201PacketTo393(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds393, 393);
+}
+
+export function translateJava1201PacketTo490(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds490, 490);
+}
+
+export function translateJava1201PacketTo485(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds485, 485);
+}
+
+export function translateJava1201PacketTo480(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds480, 480);
+}
+
+export function translateJava1201PacketTo477(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds477, 477);
+}
+
+export function translateJava1201PacketTo736(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds736, 736);
+}
+
+export function translateJava1201PacketTo756(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds756, 756);
+}
+
 export function translateJava1201PacketTo762(frame) {
   const packetId = readEncodedPacketId(frame);
   if (packetId === 0x0a) return translateCanonicalBlockChange(frame, frame, 762);
@@ -655,47 +1436,526 @@ export function translateJava1201PacketTo761(frame) {
   return encodePacket(Number(targetId), translatedBody);
 }
 
+export function translateJava1201PacketTo759(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds759, 759);
+}
+
+export function translateJava1201PacketTo758(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds758, 758);
+}
+
+export function translateJava1201PacketTo757(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds757, 757);
+}
+
 export function translateJava1201PacketTo760(frame) {
+  return translateJava1201PacketToLegacy(frame, protocolIds760, 760);
+}
+
+function translateJava1201PacketToLegacy(frame, protocolIds, protocolVersion) {
   const packetId = readEncodedPacketId(frame);
+  if (packetId === 0x06 && protocolVersion === 47) return new Uint8Array(); // 1.8 has no clientbound acknowledgement for modern block sequences
+  if ((protocolVersion === 47 || protocolVersion === 107 || protocolVersion === 108 || protocolVersion === 109 || protocolVersion === 110 || protocolVersion === 210 || protocolVersion === 315 || protocolVersion === 316 || protocolVersion === 335 || protocolVersion === 338 || protocolVersion === 340) && packetId === 0x27) return new Uint8Array();
+  if (protocolVersion <= 404 && [0x4e, 0x4f, 0x5c].includes(packetId)) return new Uint8Array();
   if (packetId === 0x0a) {
-    const translated = translateCanonicalBlockChange(frame, frame, 760);
+    const translated = translateCanonicalBlockChange(frame, frame, protocolVersion);
     const body = packetBody(translated);
-    return encodePacket(Number(protocolIds760.clientboundFrom763[packetId]), body);
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), body);
   }
   const length = readVarIntAt(frame, 0);
   const encodedId = readVarIntAt(frame, length.next);
   const body = frame.subarray(encodedId.next);
-  if (packetId === 0x3a) return translatePlayerInfoAddTo760(body);
-  if (packetId === 0x39) return translatePlayerInfoRemoveTo760(body);
+  if (protocolVersion === 47 || protocolVersion === 107 || protocolVersion === 108 || protocolVersion === 109 || protocolVersion === 110 || protocolVersion === 210) {
+    const special = translateProtocol109Or110Or210Clientbound(packetId, body, protocolIds, protocolVersion);
+    if (special) return special;
+  }
+  if (packetId === 0x28 && ((protocolVersion >= 335 && protocolVersion <= 404) || protocolVersion === 47 || protocolVersion === 107 || protocolVersion === 108 || protocolVersion === 109 || protocolVersion === 110 || protocolVersion === 210 || protocolVersion === 315 || protocolVersion === 316)) {
+    if (body.byteLength < 4) throw new Error("truncated protocol 763 join-game packet");
+    const entityId = new DataView(body.buffer, body.byteOffset, body.byteLength).getInt32(0, false);
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), protocolVersion === 47 || protocolVersion === 107
+      ? encodeJava19JoinGame(entityId) : encodeJava113JoinGame(entityId));
+  }
+  if (protocolVersion >= 393 && protocolVersion <= 404 && packetId === 0x24) {
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), body);
+  }
+  if ((protocolVersion === 47 || protocolVersion === 107 || protocolVersion === 108 || protocolVersion === 109 || protocolVersion === 110 || protocolVersion === 210 || protocolVersion === 315 || protocolVersion === 316 || protocolVersion === 335 || protocolVersion === 338 || protocolVersion === 340) && packetId === 0x24) {
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), body);
+  }
+  if (((protocolVersion >= 477 && protocolVersion <= 498) || (protocolVersion <= 578 && protocolVersion >= 573)) &&
+      (packetId === 0x24 || packetId === 0x27)) {
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), body);
+  }
+  if (packetId === 0x01 && (protocolVersion === 47 || protocolVersion === 107 || protocolVersion === 108 || protocolVersion === 109 || protocolVersion === 110 || protocolVersion === 210 || protocolVersion === 315 || protocolVersion === 316 || protocolVersion >= 335 && protocolVersion <= 498)) {
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), translateLivingSpawnToLegacy(body,
+      protocolVersion <= 498, protocolVersion === 47 || protocolVersion === 107 || protocolVersion === 108 || protocolVersion === 109 || protocolVersion === 110 || protocolVersion === 210,
+      protocolVersion === 47 ? 0x7f : 0xff));
+  }
+  if (packetId === 0x03 && (protocolVersion === 47 || protocolVersion === 107 || protocolVersion === 108 || protocolVersion === 109 || protocolVersion === 110 || protocolVersion === 210 || protocolVersion === 315 || protocolVersion === 316 || protocolVersion >= 335 && protocolVersion <= 498)) {
+    const legacyBody = translateNamedPlayerSpawnToLegacy(body, protocolVersion);
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), legacyBody);
+  }
+  if (packetId === 0x52 && protocolVersion === 47) {
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), translateJava18EntityMetadata(body));
+  }
+  if (((protocolVersion >= 751 && protocolVersion <= 756) || protocolVersion === 735 || protocolVersion === 736) &&
+      (packetId === 0x24 || packetId === 0x27)) {
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), body);
+  }
+  if (packetId === 0x3a) return translatePlayerInfoAddToLegacy(body, protocolIds, protocolVersion);
+  if (packetId === 0x39) return translatePlayerInfoRemoveToLegacy(body, protocolIds, protocolVersion);
+  if (packetId === 0x41 && (protocolVersion === 735 || protocolVersion === 736)) {
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), translateRespawnTo1161(body));
+  }
+  if (packetId === 0x41 && protocolVersion >= 477 && protocolVersion <= 498) {
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), translateRespawnTo1144(body));
+  }
+  if (packetId === 0x41 && protocolVersion >= 393 && protocolVersion <= 404) {
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), translateRespawnTo1132(body));
+  }
+  if (packetId === 0x41 && (protocolVersion === 47 || protocolVersion === 107 || protocolVersion === 108 || protocolVersion === 109 || protocolVersion === 110 || protocolVersion === 210 || protocolVersion === 315 || protocolVersion === 316 || protocolVersion === 335 || protocolVersion === 338 || protocolVersion === 340)) {
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), translateRespawnTo1132(body));
+  }
+  if (protocolVersion === 47 && packetId === 0x3c) {
+    if (body.byteLength < 34) throw new Error("truncated protocol 763 player-position packet");
+    const teleportId = readVarIntAt(body, 33);
+    if (teleportId.next !== body.byteLength) {
+      throw new Error("invalid protocol 763 player-position trailing fields");
+    }
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), body.subarray(0, 33));
+  }
+  if (protocolVersion === 47 && packetId === 0x68) {
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), translateJava18EntityTeleport(body));
+  }
+  if (packetId === 0x41 && protocolVersion <= 578 && protocolVersion >= 573) {
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), translateRespawnTo1152(body));
+  }
+  if (packetId === 0x41 && protocolVersion <= 758 && protocolVersion >= 751) {
+    const registryData = protocolVersion === 751 ? networkRegistryData751 : protocolVersion === 753 ? networkRegistryData753 : protocolVersion === 754 ? networkRegistryData754 : protocolVersion <= 756 ? networkRegistryData756 :
+      protocolVersion === 757 ? networkRegistryData757 : networkRegistryData758;
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), translateRespawnTo118(body, registryData));
+  }
+  if (protocolVersion <= 757 && protocolVersion >= 735 && (packetId === 0x3f || packetId === 0x6c)) {
+    const targetId = Number(protocolIds.clientboundFrom763[packetId]);
+    return encodePacket(targetId, translateEntityEffectTo118(body, packetId === 0x6c));
+  }
 
   const payloadTranslated = translateJava1201PacketTo762(frame);
   const translatedBody = packetBody(payloadTranslated);
-  const targetId = protocolIds760.clientboundFrom763[packetId];
+  const targetId = protocolIds.clientboundFrom763[packetId];
   if (targetId === undefined) {
-    throw new Error(`no Java protocol 760 outbound mapping for protocol 763 packet ${packetId}`);
+    throw new Error(`no Java protocol ${protocolVersion} outbound mapping for protocol 763 packet ${packetId}`);
   }
-  const nativeBody = packetId === 0x3c
-    ? concat(translatedBody, Uint8Array.of(0)) // protocol 760 position includes dismountVehicle
+  const nativeBody = packetId === 0x3c && protocolVersion >= 755 && protocolVersion <= 760
+    ? concat(translatedBody, Uint8Array.of(0)) // protocols 755–760 position include dismountVehicle
     : translatedBody;
   return encodePacket(Number(targetId), nativeBody);
 }
 
-function translatePlayerInfoAddTo760(body) {
-  if (body[0] !== 0x01) throw new Error("unsupported protocol 763 player-info action for protocol 760");
+function translateProtocol109Or110Or210Clientbound(packetId, body, protocolIds, protocolVersion) {
+  if (packetId === 0x62 && protocolVersion === 47) return new Uint8Array();
+  if (packetId === 0x62) return translateLegacySoundEffect(body, protocolIds, protocolVersion);
+  const titleId = protocolIds.specialClientbound?.title;
+  if (titleId === undefined) throw new Error(`protocol ${protocolVersion} title packet ID is missing from its generated schema map`);
+  if (packetId === 0x5f || packetId === 0x5d) {
+    return encodePacket(Number(titleId), concat(encodeVarInt(packetId === 0x5f ? 0 : 1), body));
+  }
+  if (packetId === 0x60) {
+    if (body.byteLength !== 12) throw new Error("invalid protocol 763 title timing packet");
+    return encodePacket(Number(titleId), concat(encodeVarInt(2), body));
+  }
+  if (packetId === 0x0e) {
+    if (body.byteLength !== 1 || body[0] > 1) throw new Error("invalid protocol 763 title reset packet");
+    return encodePacket(Number(titleId), encodeVarInt(body[0] === 1 ? 4 : 3));
+  }
+  if (packetId === 0x46) {
+    const chatId = protocolIds.specialClientbound?.chat;
+    if (chatId === undefined) throw new Error(`protocol ${protocolVersion} chat packet ID is missing from its generated schema map`);
+    return encodePacket(Number(chatId), concat(body, Uint8Array.of(2)));
+  }
+  if (packetId === 0x67) {
+    const collectedEntity = readVarIntAt(body, 0);
+    const collectorEntity = readVarIntAt(body, collectedEntity.next);
+    const pickupCount = readVarIntAt(body, collectorEntity.next);
+    if (pickupCount.next !== body.byteLength) throw new Error("invalid protocol 763 collect packet");
+    return encodePacket(Number(protocolIds.clientboundFrom763[packetId]), body.subarray(0, collectorEntity.next));
+  }
+  return null;
+}
+
+function translateLegacySoundEffect(body, protocolIds, protocolVersion) {
+  const sound = readVarIntAt(body, 0);
+  let cursor = sound.next;
+  let customName = null;
+  if (sound.value === 0) {
+    const name = readWireString(body, cursor);
+    customName = name.value;
+    cursor = name.next;
+    if (cursor >= body.byteLength || body[cursor] > 1) throw new Error("invalid custom protocol 763 sound range");
+    const hasRange = body[cursor++];
+    if (hasRange === 1) cursor += 4;
+  }
+  const soundDataStart = cursor;
+  const category = readVarIntAt(body, cursor);
+  const volumeEnd = category.next + 12 + 4;
+  const expectedLength = volumeEnd + 4 + 8;
+  if (volumeEnd > body.byteLength || expectedLength !== body.byteLength) {
+    throw new Error("invalid protocol 763 sound-effect packet");
+  }
+  let packetId = Number(protocolIds.clientboundFrom763[0x62]);
+  let prefix;
+  if (customName !== null) {
+    const namedSoundId = protocolIds.specialClientbound?.namedSound;
+    if (namedSoundId === undefined) throw new Error(`protocol ${protocolVersion} named-sound packet ID is missing`);
+    packetId = Number(namedSoundId);
+    const namedSound = new Writer();
+    namedSound.mcString(customName);
+    prefix = concat(namedSound.finish(), body.subarray(soundDataStart, volumeEnd));
+  } else {
+    prefix = concat(encodeVarInt(sound.value), body.subarray(soundDataStart, volumeEnd));
+  }
+  if (protocolVersion === 107 || protocolVersion === 108 || protocolVersion === 109 || protocolVersion === 110) {
+    const pitch = new DataView(body.buffer, body.byteOffset + volumeEnd, 4).getFloat32(0, false);
+    if (!Number.isFinite(pitch)) throw new Error("invalid protocol 763 sound pitch");
+    const encodedPitch = Math.max(0, Math.min(255, Math.round(pitch * 63)));
+    return encodePacket(packetId, concat(prefix, Uint8Array.of(encodedPitch)));
+  }
+  return encodePacket(packetId, concat(prefix, body.subarray(volumeEnd, volumeEnd + 4)));
+}
+
+function translateRespawnTo118(body, registryData) {
+  const dimension = readWireString(body, 0);
+  const worldName = readWireString(body, dimension.next);
+  let cursor = worldName.next;
+  if (cursor + 13 > body.byteLength) throw new Error("truncated protocol 763 respawn packet");
+  const output = new Writer();
+  output.raw(encodeNamedDimensionType(registryData, dimension.value));
+  output.raw(body.subarray(worldName.start, worldName.next));
+  output.raw(body.subarray(cursor, cursor + 13)); // seed, game modes, and three flags
+  return output.finish();
+}
+
+function translateRespawnTo1161(body) {
+  const dimension = readWireString(body, 0);
+  const worldName = readWireString(body, dimension.next);
+  const fieldsStart = worldName.next;
+  if (fieldsStart + 13 > body.byteLength) throw new Error("truncated protocol 763 respawn packet");
+  return concat(body.subarray(0, fieldsStart + 13)); // 1.16.1 has no portal-cooldown field
+}
+
+function translateRespawnTo1152(body) {
+  const dimension = readWireString(body, 0);
+  const worldName = readWireString(body, dimension.next);
+  const fieldsStart = worldName.next;
+  if (fieldsStart + 9 > body.byteLength) throw new Error("truncated protocol 763 respawn packet");
+  const input = new DataView(body.buffer, body.byteOffset + fieldsStart, body.byteLength - fieldsStart);
+  const output = new Writer();
+  output.i32(0); // overworld dimension ID in Java 1.15.2
+  output.i64(input.getBigInt64(0, false));
+  output.u8(body[fieldsStart + 8]); // game mode
+  output.mcString("flat");
+  return output.finish();
+}
+
+function translateRespawnTo1144(body) {
+  const dimension = readWireString(body, 0);
+  const worldName = readWireString(body, dimension.next);
+  const fieldsStart = worldName.next;
+  if (fieldsStart + 9 > body.byteLength) throw new Error("truncated protocol 763 respawn packet");
+  const output = new Writer();
+  output.i32(0); // overworld dimension ID
+  output.u8(body[fieldsStart + 8]); // game mode
+  output.mcString("flat");
+  return output.finish();
+}
+
+function translateRespawnTo1132(body) {
+  const dimension = readWireString(body, 0);
+  const worldName = readWireString(body, dimension.next);
+  const fieldsStart = worldName.next;
+  if (fieldsStart + 9 > body.byteLength) throw new Error("truncated protocol 763 respawn packet");
+  const output = new Writer();
+  output.i32(0); // overworld dimension ID
+  output.u8(2); // normal difficulty
+  output.u8(body[fieldsStart + 8]); // game mode
+  output.mcString("flat");
+  return output.finish();
+}
+
+function readWireString(bytes, offset) {
+  const length = readVarIntAt(bytes, offset);
+  if (length.value < 0 || length.next + length.value > bytes.byteLength) throw new Error("invalid Java string field");
+  return {
+    value: new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(length.next, length.next + length.value)),
+    start: offset,
+    next: length.next + length.value
+  };
+}
+
+function encodeJava1152JoinGame(entityId) {
+  const writer = new Writer();
+  writer.i32(entityId);
+  writer.u8(1); // creative game mode
+  writer.i32(0); // overworld dimension ID
+  writer.i64(0n); // hashed seed
+  writer.u8(20); // maximum players
+  writer.mcString("flat");
+  writer.varInt(2); // view distance
+  writer.u8(0); // reduced debug info
+  writer.u8(1); // enable respawn screen
+  return writer.finish();
+}
+
+function encodeJava1144JoinGame(entityId) {
+  const writer = new Writer();
+  writer.i32(entityId);
+  writer.u8(1); // creative game mode
+  writer.i32(0); // overworld dimension ID
+  writer.u8(20); // maximum players
+  writer.mcString("flat");
+  writer.varInt(2); // view distance
+  writer.u8(0); // reduced debug info
+  return writer.finish();
+}
+
+function encodeJava113JoinGame(entityId) {
+  const writer = new Writer();
+  writer.i32(entityId);
+  writer.u8(1); // creative
+  writer.i32(0); // overworld dimension ID
+  writer.u8(2); // normal difficulty
+  writer.u8(20); // maximum players
+  writer.mcString("flat");
+  writer.u8(0); // reduced debug info
+  return writer.finish();
+}
+
+function encodeJava19JoinGame(entityId) {
+  const writer = new Writer();
+  writer.i32(entityId);
+  writer.u8(1); // creative
+  writer.i8(0); // overworld dimension is a signed byte in protocol 107
+  writer.u8(2); // normal difficulty
+  writer.u8(20); // maximum players
+  writer.mcString("flat");
+  writer.u8(0); // reduced debug info
+  return writer.finish();
+}
+
+function translateLivingSpawnToLegacy(body, includesMetadata, typeIsByte = false, metadataEnd = 0xff) {
+  const entityId = readVarIntAt(body, 0);
+  const typeOffset = entityId.next + 16;
+  const entityType = readVarIntAt(body, typeOffset);
+  const positionOffset = entityType.next;
+  const angleOffset = positionOffset + 24;
+  const objectDataOffset = angleOffset + 3;
+  if (objectDataOffset > body.byteLength) throw new Error("truncated shared living-entity spawn packet");
+  const objectData = readVarIntAt(body, objectDataOffset);
+  if (objectData.next + 6 !== body.byteLength) throw new Error("invalid shared living-entity spawn packet");
+  const coordinates = fixedPointCoordinates(body, positionOffset);
+  const output = new Writer();
+  output.raw(body.subarray(0, typeOffset));
+  if (typeIsByte) {
+    if (entityType.value > 0xff) throw new Error("protocol 210 entity type does not fit its unsigned byte field");
+    output.u8(entityType.value);
+  } else {
+    output.varInt(entityType.value);
+  }
+  for (const coordinate of coordinates) output.i32(coordinate);
+  output.raw(body.subarray(angleOffset, objectDataOffset));
+  output.varInt(objectData.value);
+  output.raw(body.subarray(objectData.next));
+  if (includesMetadata) output.u8(metadataEnd);
+  return output.finish();
+}
+
+function translateNamedPlayerSpawnToLegacy(body, protocolVersion) {
+  const entityId = readVarIntAt(body, 0);
+  const positionOffset = entityId.next + 16;
+  if (positionOffset + 26 !== body.byteLength) throw new Error("invalid protocol 763 named-player spawn packet");
+  const coordinates = fixedPointCoordinates(body, positionOffset);
+  const output = new Writer();
+  output.varInt(entityId.value);
+  output.raw(body.subarray(entityId.next, positionOffset));
+  for (const coordinate of coordinates) output.i32(coordinate);
+  output.raw(body.subarray(positionOffset + 24)); // yaw and pitch
+  if (protocolVersion === 47 || protocolVersion === 335 || protocolVersion === 338 || protocolVersion === 340) {
+    output.i16(0); // current held item
+  }
+  output.u8(protocolVersion === 47 ? 0x7f : 0xff);
+  return output.finish();
+}
+
+function translateJava18EntityTeleport(body) {
+  const entityId = readVarIntAt(body, 0);
+  if (body.byteLength !== entityId.next + 27) throw new Error("invalid protocol 763 entity-teleport packet");
+  const coordinates = fixedPointCoordinates(body, entityId.next);
+  const output = new Writer();
+  output.i32(entityId.value);
+  for (const coordinate of coordinates) output.i32(coordinate);
+  output.raw(body.subarray(entityId.next + 24, entityId.next + 26)); // yaw and pitch
+  if (body[entityId.next + 26] > 1) throw new Error("invalid protocol 763 entity-teleport onGround flag");
+  output.u8(body[entityId.next + 26]);
+  return output.finish();
+}
+
+function fixedPointCoordinates(body, offset) {
+  const view = new DataView(body.buffer, body.byteOffset + offset, 24);
+  const coordinates = [0, 1, 2].map((index) => Math.trunc(view.getFloat64(index * 8, false) * 32));
+  if (coordinates.some((coordinate) => !Number.isSafeInteger(coordinate) || coordinate < -0x80000000 || coordinate > 0x7fffffff)) {
+    throw new Error("legacy entity coordinate is outside the signed 32-bit fixed-point range");
+  }
+  return coordinates;
+}
+
+function translateJava18EntityMetadata(body) {
+  const entityId = readVarIntAt(body, 0);
+  const output = new Writer();
+  output.varInt(entityId.value);
+  let cursor = entityId.next;
+  while (cursor < body.byteLength) {
+    const index = body[cursor++];
+    if (index === 0xff) {
+      if (cursor !== body.byteLength) throw new Error("Java protocol 763 entity metadata has trailing bytes");
+      output.u8(0x7f);
+      return output.finish();
+    }
+    if (index > 31) throw new Error("Java 1.8 entity metadata index exceeds five bits");
+    const type = readVarIntAt(body, cursor);
+    cursor = type.next;
+    if (type.value === 3) {
+      if (cursor + 4 > body.byteLength) throw new Error("truncated Java 1.8 float metadata");
+      output.u8((3 << 5) | index);
+      output.raw(body.subarray(cursor, cursor + 4));
+      cursor += 4;
+    } else if (type.value === 0 || type.value === 8) {
+      if (cursor >= body.byteLength || (type.value === 8 && body[cursor] > 1)) {
+        throw new Error("invalid Java 1.8 byte metadata");
+      }
+      output.u8(index); // protocol 763 byte/boolean metadata becomes protocol 47 type 0
+      output.u8(body[cursor++]);
+    } else {
+      throw new Error(`unsupported Java 1.8 entity metadata type ${type.value}`);
+    }
+  }
+  throw new Error("Java protocol 763 entity metadata has no terminator");
+}
+
+function encodeJava118JoinGame(entityId, registryData) {
+  const writer = new Writer();
+  writer.i32(entityId);
+  writer.u8(0); // not hardcore
+  writer.u8(1); // creative
+  writer.i8(-1); // previous game mode
+  writer.varInt(1);
+  writer.mcString(DIMENSION);
+  writer.raw(encodeDimensionRegistry(registryData));
+  writer.raw(encodeNamedDimensionType(registryData, DIMENSION));
+  writer.mcString(WORLD_NAME);
+  writer.i64(0n);
+  writer.varInt(20); // maximum players
+  writer.varInt(2); // view distance
+  writer.u8(0); // reduced debug info
+  writer.u8(1); // enable respawn screen
+  writer.u8(0); // debug world
+  writer.u8(1); // flat world
+  return writer.finish();
+}
+
+function encodeJava117JoinGame(entityId, registryData) {
+  const writer = new Writer();
+  writer.i32(entityId);
+  writer.u8(0); // not hardcore
+  writer.u8(1); // creative
+  writer.i8(-1); // previous game mode
+  writer.varInt(1);
+  writer.mcString(DIMENSION);
+  writer.raw(encodeDimensionRegistry(registryData));
+  writer.raw(encodeNamedDimensionType(registryData, DIMENSION));
+  writer.mcString(WORLD_NAME);
+  writer.i64(0n);
+  writer.varInt(20);
+  writer.varInt(2); // view distance; simulation distance was added in protocol 757
+  writer.u8(0); // reduced debug information
+  writer.u8(1); // enable respawn screen
+  writer.u8(0); // debug world
+  writer.u8(1); // flat world
+  return writer.finish();
+}
+
+function encodeJava1161JoinGame(entityId, registryData) {
+  const writer = new Writer();
+  writer.i32(entityId);
+  writer.u8(1); // creative game mode
+  writer.i8(-1); // previous game mode
+  writer.varInt(1);
+  writer.mcString(DIMENSION);
+  writer.raw(encodeJava1161DimensionCodec(registryData));
+  writer.mcString(DIMENSION); // current dimension key
+  writer.mcString(WORLD_NAME);
+  writer.i64(0n); // hashed seed
+  writer.u8(20); // maximum players
+  writer.varInt(2); // view distance
+  writer.u8(0); // reduced debug information
+  writer.u8(1); // enable respawn screen
+  writer.u8(0); // debug world
+  writer.u8(1); // flat world
+  return writer.finish();
+}
+
+function encodeJava1161DimensionCodec(registryData) {
+  const dimensions = registryData.registries["minecraft:dimension"].value;
+  const writer = new Writer();
+  writer.u8(10); writer.string("");
+  nbtListTag(writer, "dimension", 10, (list) => {
+    list.i32(dimensions.length);
+    for (const dimension of dimensions) {
+      nbtCompoundContents(list, (compound) =>
+        writeNbtCompoundContents(compound, dimension, "minecraft:dimension", ""));
+    }
+  });
+  writer.u8(0);
+  return writer.finish();
+}
+
+function translateEntityEffectTo118(body, withDuration) {
+  const entityId = readVarIntAt(body, 0);
+  const effectId = readVarIntAt(body, entityId.next);
+  if (effectId.value < 0 || effectId.value > 127) throw new Error("protocol 757 effect ID is outside signed-byte range");
+  if (!withDuration && effectId.next !== body.byteLength) throw new Error("invalid protocol 757 remove-effect packet");
+  const output = new Writer();
+  output.varInt(entityId.value);
+  output.u8(effectId.value);
+  output.raw(body.subarray(effectId.next));
+  return output.finish();
+}
+
+function encodeNamedDimensionType(registryData, name) {
+  const entry = registryData.registries["minecraft:dimension_type"]?.value.find((candidate) => candidate.name === name);
+  if (!entry) throw new Error(`missing Java dimension type ${name}`);
+  const writer = new Writer();
+  writer.u8(10);
+  writer.string("");
+  writeNbtCompoundContents(writer, entry.element, "minecraft:dimension_type", "");
+  writer.u8(0);
+  return writer.finish();
+}
+
+function translatePlayerInfoAddToLegacy(body, protocolIds, protocolVersion) {
+  if (body[0] !== 0x01) throw new Error(`unsupported protocol 763 player-info action for protocol ${protocolVersion}`);
   const count = readVarIntAt(body, 1);
-  if (count.value !== 1) throw new Error("protocol 760 player-info translation expects one player");
+  if (count.value !== 1) throw new Error(`protocol ${protocolVersion} player-info translation expects one player`);
   const uuidOffset = count.next;
   const usernameOffset = uuidOffset + 16;
-  if (usernameOffset > body.byteLength) throw new Error("truncated protocol 763 player-info UUID");
+  if (usernameOffset > body.byteLength) throw new Error(`truncated protocol 763 player-info UUID for protocol ${protocolVersion}`);
   const usernameLength = readVarIntAt(body, usernameOffset);
   const usernameEnd = usernameLength.next + usernameLength.value;
-  if (usernameEnd > body.byteLength) throw new Error("truncated protocol 763 player-info username");
+  if (usernameEnd > body.byteLength) throw new Error(`truncated protocol 763 player-info username for protocol ${protocolVersion}`);
   const propertyCount = readVarIntAt(body, usernameEnd);
   if (propertyCount.value !== 0 || propertyCount.next !== body.byteLength) {
-    throw new Error("unsupported protocol 763 player-info properties for protocol 760");
+    throw new Error(`unsupported protocol 763 player-info properties for protocol ${protocolVersion}`);
   }
   const output = new Writer();
-  output.varInt(0); // protocol 760 add_player action
+  output.varInt(0); // legacy add_player action
   output.varInt(1);
   output.raw(body.subarray(uuidOffset, usernameOffset));
   output.raw(body.subarray(usernameOffset, usernameEnd));
@@ -703,20 +1963,20 @@ function translatePlayerInfoAddTo760(body) {
   output.varInt(1); // creative game mode
   output.varInt(0); // latency
   output.u8(0); // no display name
-  output.u8(0); // no chat crypto session
-  return encodePacket(Number(protocolIds760.clientboundFrom763[0x3a]), output.finish());
+  if (protocolVersion >= 759) output.u8(0); // no chat crypto session (1.19+)
+  return encodePacket(Number(protocolIds.clientboundFrom763[0x3a]), output.finish());
 }
 
-function translatePlayerInfoRemoveTo760(body) {
+function translatePlayerInfoRemoveToLegacy(body, protocolIds, protocolVersion) {
   const count = readVarIntAt(body, 0);
   if (count.value !== 1 || count.next + 16 !== body.byteLength) {
-    throw new Error("invalid protocol 763 player-remove payload for protocol 760");
+    throw new Error(`invalid protocol 763 player-remove payload for protocol ${protocolVersion}`);
   }
   const output = new Writer();
-  output.varInt(4); // protocol 760 remove_player action
+  output.varInt(4); // legacy remove_player action
   output.varInt(1);
   output.raw(body.subarray(count.next));
-  return encodePacket(Number(protocolIds760.clientboundFrom763[0x3a]), output.finish());
+  return encodePacket(Number(protocolIds.clientboundFrom763[0x3a]), output.finish());
 }
 
 function packetBody(frame) {
@@ -1088,6 +2348,44 @@ function encodeJava1205JoinGame(entityId, registryData = networkRegistryData766,
 }
 
 function biomeIdForProtocol(protocolVersion) {
+  if (protocolVersion === 4 || protocolVersion === 5 || protocolVersion === 47) return contentIds47.biomes.plains;
+  if (protocolVersion === 107 || protocolVersion === 108 || protocolVersion === 109) return contentIds110.biomes.plains;
+  if (protocolVersion === 110) return contentIds110.biomes.plains;
+  if (protocolVersion === 210) return contentIds210.biomes.plains;
+  if (protocolVersion === 315) return contentIds315.biomes.plains;
+  if (protocolVersion === 316) return contentIds316.biomes.plains;
+  if (protocolVersion === 335) return contentIds335.biomes.plains;
+  if (protocolVersion === 338) return contentIds338.biomes.plains;
+  if (protocolVersion === 340) return contentIds340.biomes.plains;
+  if (protocolVersion === 393) return contentIds393.biomes.plains;
+  if (protocolVersion === 401) return contentIds401.biomes.plains;
+  if (protocolVersion === 404) return contentIds404.biomes.plains;
+  if (protocolVersion >= 477 && protocolVersion <= 498) return contentIds498.biomes.plains;
+  if (protocolVersion <= 578 && protocolVersion >= 573) return contentIds578.biomes.plains;
+  if (protocolVersion === 735) {
+    return networkRegistryData735.registries["minecraft:biome"].value
+      .find((entry) => entry.name === "minecraft:plains").id;
+  }
+  if (protocolVersion === 736) {
+    return networkRegistryData736.registries["minecraft:biome"].value
+      .find((entry) => entry.name === "minecraft:plains").id;
+  }
+  if (protocolVersion === 751) {
+    return networkRegistryData751.registries["minecraft:worldgen/biome"].value
+      .find((entry) => entry.name === "minecraft:plains").id;
+  }
+  if (protocolVersion === 753) {
+    return networkRegistryData753.registries["minecraft:worldgen/biome"].value
+      .find((entry) => entry.name === "minecraft:plains").id;
+  }
+  if (protocolVersion === 754) {
+    return networkRegistryData754.registries["minecraft:worldgen/biome"].value
+      .find((entry) => entry.name === "minecraft:plains").id;
+  }
+  if (protocolVersion === 755 || protocolVersion === 756) {
+    return networkRegistryData756.registries["minecraft:worldgen/biome"].value
+      .find((entry) => entry.name === "minecraft:plains").id;
+  }
   if (protocolVersion >= 779) {
     return networkRegistryData779.registries["minecraft:worldgen/biome"].value
       .find((entry) => entry.name === "minecraft:plains").id;
@@ -1351,6 +2649,12 @@ function writeNbtNamedValue(writer, name, value, registryType, path, nbtTypes = 
     writeNbtPayload(writer, type, value, registryType, path, nbtTypes);
     return;
   }
+  if (LONG_REGISTRY_FIELDS.has(`${registryType}.${path}`) && Array.isArray(value) && value.length === 2) {
+    writer.u8(4);
+    writer.string(name);
+    writeNbtPayload(writer, 4, value, registryType, path, nbtTypes);
+    return;
+  }
   if (Array.isArray(value)) {
     const elementType = value.length === 0 ? 0 : nbtTypeFor(value[0], registryType, path, nbtTypes);
     nbtListTag(writer, name, elementType, (list) => {
@@ -1385,6 +2689,13 @@ function nbtTypeFor(value, registryType, path, nbtTypes = undefined) {
 }
 
 function writeNbtPayload(writer, type, value, registryType, path, nbtTypes = undefined) {
+  if (type === 4) {
+    const longValue = Array.isArray(value) && value.length === 2
+      ? (BigInt(value[0]) << 32n) | (BigInt(value[1]) & 0xffffffffn)
+      : BigInt(value);
+    writer.i64(BigInt.asIntN(64, longValue));
+    return;
+  }
   if (type === 7 || type === 11 || type === 12) {
     const values = isNbtArrayValue(value) ? value.values : value;
     if (!Array.isArray(values)) throw new TypeError(`invalid NBT array at ${registryType}.${path}`);
@@ -1399,7 +2710,6 @@ function writeNbtPayload(writer, type, value, registryType, path, nbtTypes = und
   if (type === 8) { writer.string(value); return; }
   if (type === 1) { writer.i8(value ? 1 : 0); return; }
   if (type === 3) { writer.i32(value); return; }
-  if (type === 4) { writer.i64(BigInt(value)); return; }
   if (type === 5) { writer.f32(value); return; }
   if (type === 6) { writer.f64(value); return; }
   if (type === 10) {

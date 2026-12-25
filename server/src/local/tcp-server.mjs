@@ -1,6 +1,35 @@
 import { createServer } from "node:net";
 import { advanceSession, createSession, issueKeepAlive } from "../core/minecraft-status.mjs";
 import {
+  translateJava1201PacketTo578,
+  translateJava1201PacketTo340,
+  translateJava1201PacketTo110,
+  translateJava1201PacketTo109,
+  translateJava1201PacketTo108,
+  translateJava1201PacketTo107,
+  translateJava1201PacketTo47,
+  translateJava1201PacketTo5,
+  translateJava1201PacketTo4,
+  translateJava1201PacketTo210,
+  translateJava1201PacketTo316,
+  translateJava1201PacketTo315,
+  translateJava1201PacketTo338,
+  translateJava1201PacketTo335,
+  translateJava1201PacketTo404,
+  translateJava1201PacketTo401,
+  translateJava1201PacketTo393,
+  translateJava1201PacketTo498,
+  translateJava1201PacketTo490,
+  translateJava1201PacketTo485,
+  translateJava1201PacketTo480,
+  translateJava1201PacketTo477,
+  translateJava1201PacketTo573,
+  translateJava1201PacketTo575,
+  translateJava1201PacketTo735,
+  translateJava1201PacketTo736,
+  translateJava1201PacketTo751,
+  translateJava1201PacketTo753,
+  translateJava1201PacketTo754,
   createJava1201EntityDestroyPacket,
   createJava1201EntityStatusPacket,
   createJava1201EntityTeleportPacket,
@@ -9,10 +38,17 @@ import {
   createJava1201WorldEntities,
   createJava1201PlayerInfoAddPacket,
   createJava1201PlayerRemovePacket,
+  createJava17PlayerInfoPacket,
+  createJava17NamedPlayerSpawnPacket,
   createJava1201NamedPlayerSpawnPacket,
   createJava1201BlockChangePacket,
   createJava1202NamedPlayerSpawnPacket,
   createJava1202PlayerInfoAddPacket,
+  translateJava1201PacketTo755,
+  translateJava1201PacketTo756,
+  translateJava1201PacketTo757,
+  translateJava1201PacketTo758,
+  translateJava1201PacketTo759,
   translateJava1201PacketTo761,
   translateJava1201PacketTo760,
   translateJava1201PacketTo762,
@@ -140,7 +176,9 @@ export function createTcpServer({ host = "127.0.0.1", port = 25565, options = de
         }
         for (const recipient of onlinePeers()) {
           const removePackets = [
-            translateForPeer(createJava1201PlayerRemovePacket(peer.session.player.uuid), recipient),
+            recipient.session.protocolVersion === 4 || recipient.session.protocolVersion === 5
+              ? createJava17PlayerInfoPacket(peer.session.player, false)
+              : translateForPeer(createJava1201PlayerRemovePacket(peer.session.player.uuid), recipient),
             translateForPeer(createJava1201EntityDestroyPacket(peer.session.player.entityId), recipient)
           ];
           for (const packet of removePackets) recipient.socket.write(packet);
@@ -161,7 +199,7 @@ export function createTcpServer({ host = "127.0.0.1", port = 25565, options = de
           console.log(JSON.stringify({ metric: "mcsr.test.server-data", username: peer.session.player.username,
             packets: [{ id: readPacketId(issued.packet), bytes: issued.packet.byteLength }] }));
         }
-        peer.socket.write(issued.packet);
+        peer.socket.write(translateForPeer(issued.packet, peer));
       }
     }
   }, keepAliveIntervalMs);
@@ -230,6 +268,40 @@ export function createTcpServer({ host = "127.0.0.1", port = 25565, options = de
 }
 
 function translateForPeer(packet, peer) {
+  if (peer.session.protocolVersion === 4) return translateJava1201PacketTo4(packet);
+  if (peer.session.protocolVersion === 5) return translateJava1201PacketTo5(packet);
+  if (peer.session.protocolVersion === 47) return translateJava1201PacketTo47(packet);
+  if (peer.session.protocolVersion === 107) return translateJava1201PacketTo107(packet);
+  if (peer.session.protocolVersion === 108) return translateJava1201PacketTo108(packet);
+  if (peer.session.protocolVersion === 109) return translateJava1201PacketTo109(packet);
+  if (peer.session.protocolVersion === 110) return translateJava1201PacketTo110(packet);
+  if (peer.session.protocolVersion === 210) return translateJava1201PacketTo210(packet);
+  if (peer.session.protocolVersion === 315) return translateJava1201PacketTo315(packet);
+  if (peer.session.protocolVersion === 316) return translateJava1201PacketTo316(packet);
+  if (peer.session.protocolVersion === 335) return translateJava1201PacketTo335(packet);
+  if (peer.session.protocolVersion === 338) return translateJava1201PacketTo338(packet);
+  if (peer.session.protocolVersion === 340) return translateJava1201PacketTo340(packet);
+  if (peer.session.protocolVersion === 404) return translateJava1201PacketTo404(packet);
+  if (peer.session.protocolVersion === 401) return translateJava1201PacketTo401(packet);
+  if (peer.session.protocolVersion === 393) return translateJava1201PacketTo393(packet);
+  if (peer.session.protocolVersion === 477) return translateJava1201PacketTo477(packet);
+  if (peer.session.protocolVersion === 480) return translateJava1201PacketTo480(packet);
+  if (peer.session.protocolVersion === 485) return translateJava1201PacketTo485(packet);
+  if (peer.session.protocolVersion === 490) return translateJava1201PacketTo490(packet);
+  if (peer.session.protocolVersion === 498) return translateJava1201PacketTo498(packet);
+  if (peer.session.protocolVersion === 573) return translateJava1201PacketTo573(packet);
+  if (peer.session.protocolVersion === 575) return translateJava1201PacketTo575(packet);
+  if (peer.session.protocolVersion === 578) return translateJava1201PacketTo578(packet);
+  if (peer.session.protocolVersion === 735) return translateJava1201PacketTo735(packet);
+  if (peer.session.protocolVersion === 736) return translateJava1201PacketTo736(packet);
+  if (peer.session.protocolVersion === 751) return translateJava1201PacketTo751(packet);
+  if (peer.session.protocolVersion === 753) return translateJava1201PacketTo753(packet);
+  if (peer.session.protocolVersion === 754) return translateJava1201PacketTo754(packet);
+  if (peer.session.protocolVersion === 755) return translateJava1201PacketTo755(packet);
+  if (peer.session.protocolVersion === 756) return translateJava1201PacketTo756(packet);
+  if (peer.session.protocolVersion === 757) return translateJava1201PacketTo757(packet);
+  if (peer.session.protocolVersion === 758) return translateJava1201PacketTo758(packet);
+  if (peer.session.protocolVersion === 759) return translateJava1201PacketTo759(packet);
   if (peer.session.protocolVersion === 760) return translateJava1201PacketTo760(packet);
   if (peer.session.protocolVersion === 761) return translateJava1201PacketTo761(packet);
   if (peer.session.protocolVersion === 762) return translateJava1201PacketTo762(packet);
@@ -253,7 +325,40 @@ function translateForPeer(packet, peer) {
 }
 
 function playerInfoPacket(player, protocolVersion) {
+  if (protocolVersion === 4 || protocolVersion === 5) return createJava17PlayerInfoPacket(player, true);
   const packet = protocolVersion >= 764 ? createJava1202PlayerInfoAddPacket(player) : createJava1201PlayerInfoAddPacket(player);
+  if (protocolVersion === 47) return translateJava1201PacketTo47(packet);
+  if (protocolVersion === 107) return translateJava1201PacketTo107(packet);
+  if (protocolVersion === 108) return translateJava1201PacketTo108(packet);
+  if (protocolVersion === 109) return translateJava1201PacketTo109(packet);
+  if (protocolVersion === 110) return translateJava1201PacketTo110(packet);
+  if (protocolVersion === 210) return translateJava1201PacketTo210(packet);
+  if (protocolVersion === 315) return translateJava1201PacketTo315(packet);
+  if (protocolVersion === 316) return translateJava1201PacketTo316(packet);
+  if (protocolVersion === 335) return translateJava1201PacketTo335(packet);
+  if (protocolVersion === 338) return translateJava1201PacketTo338(packet);
+  if (protocolVersion === 340) return translateJava1201PacketTo340(packet);
+  if (protocolVersion === 404) return translateJava1201PacketTo404(packet);
+  if (protocolVersion === 401) return translateJava1201PacketTo401(packet);
+  if (protocolVersion === 393) return translateJava1201PacketTo393(packet);
+  if (protocolVersion === 477) return translateJava1201PacketTo477(packet);
+  if (protocolVersion === 480) return translateJava1201PacketTo480(packet);
+  if (protocolVersion === 485) return translateJava1201PacketTo485(packet);
+  if (protocolVersion === 490) return translateJava1201PacketTo490(packet);
+  if (protocolVersion === 498) return translateJava1201PacketTo498(packet);
+  if (protocolVersion === 573) return translateJava1201PacketTo573(packet);
+  if (protocolVersion === 575) return translateJava1201PacketTo575(packet);
+  if (protocolVersion === 578) return translateJava1201PacketTo578(packet);
+  if (protocolVersion === 735) return translateJava1201PacketTo735(packet);
+  if (protocolVersion === 736) return translateJava1201PacketTo736(packet);
+  if (protocolVersion === 751) return translateJava1201PacketTo751(packet);
+  if (protocolVersion === 753) return translateJava1201PacketTo753(packet);
+  if (protocolVersion === 754) return translateJava1201PacketTo754(packet);
+  if (protocolVersion === 755) return translateJava1201PacketTo755(packet);
+  if (protocolVersion === 756) return translateJava1201PacketTo756(packet);
+  if (protocolVersion === 757) return translateJava1201PacketTo757(packet);
+  if (protocolVersion === 758) return translateJava1201PacketTo758(packet);
+  if (protocolVersion === 759) return translateJava1201PacketTo759(packet);
   if (protocolVersion === 760) return translateJava1201PacketTo760(packet);
   if (protocolVersion === 761) return translateJava1201PacketTo761(packet);
   if (protocolVersion === 779) return translateJava765PacketTo779(translateJava764PacketTo765(packet));
@@ -274,7 +379,40 @@ function playerInfoPacket(player, protocolVersion) {
 }
 
 function playerSpawnPacket(player, protocolVersion) {
+  if (protocolVersion === 4 || protocolVersion === 5) return createJava17NamedPlayerSpawnPacket(player, protocolVersion);
   const packet = protocolVersion >= 764 ? createJava1202NamedPlayerSpawnPacket(player) : createJava1201NamedPlayerSpawnPacket(player);
+  if (protocolVersion === 47) return translateJava1201PacketTo47(packet);
+  if (protocolVersion === 107) return translateJava1201PacketTo107(packet);
+  if (protocolVersion === 108) return translateJava1201PacketTo108(packet);
+  if (protocolVersion === 109) return translateJava1201PacketTo109(packet);
+  if (protocolVersion === 110) return translateJava1201PacketTo110(packet);
+  if (protocolVersion === 210) return translateJava1201PacketTo210(packet);
+  if (protocolVersion === 315) return translateJava1201PacketTo315(packet);
+  if (protocolVersion === 316) return translateJava1201PacketTo316(packet);
+  if (protocolVersion === 335) return translateJava1201PacketTo335(packet);
+  if (protocolVersion === 338) return translateJava1201PacketTo338(packet);
+  if (protocolVersion === 340) return translateJava1201PacketTo340(packet);
+  if (protocolVersion === 404) return translateJava1201PacketTo404(packet);
+  if (protocolVersion === 401) return translateJava1201PacketTo401(packet);
+  if (protocolVersion === 393) return translateJava1201PacketTo393(packet);
+  if (protocolVersion === 477) return translateJava1201PacketTo477(packet);
+  if (protocolVersion === 480) return translateJava1201PacketTo480(packet);
+  if (protocolVersion === 485) return translateJava1201PacketTo485(packet);
+  if (protocolVersion === 490) return translateJava1201PacketTo490(packet);
+  if (protocolVersion === 498) return translateJava1201PacketTo498(packet);
+  if (protocolVersion === 573) return translateJava1201PacketTo573(packet);
+  if (protocolVersion === 575) return translateJava1201PacketTo575(packet);
+  if (protocolVersion === 578) return translateJava1201PacketTo578(packet);
+  if (protocolVersion === 735) return translateJava1201PacketTo735(packet);
+  if (protocolVersion === 736) return translateJava1201PacketTo736(packet);
+  if (protocolVersion === 751) return translateJava1201PacketTo751(packet);
+  if (protocolVersion === 753) return translateJava1201PacketTo753(packet);
+  if (protocolVersion === 754) return translateJava1201PacketTo754(packet);
+  if (protocolVersion === 755) return translateJava1201PacketTo755(packet);
+  if (protocolVersion === 756) return translateJava1201PacketTo756(packet);
+  if (protocolVersion === 757) return translateJava1201PacketTo757(packet);
+  if (protocolVersion === 758) return translateJava1201PacketTo758(packet);
+  if (protocolVersion === 759) return translateJava1201PacketTo759(packet);
   if (protocolVersion === 760) return translateJava1201PacketTo760(packet);
   if (protocolVersion === 761) return translateJava1201PacketTo761(packet);
   if (protocolVersion === 779) return translateJava765PacketTo779(translateJava764PacketTo765(packet));

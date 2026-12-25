@@ -2,6 +2,17 @@ import fs from "node:fs";
 
 const targets = [
   ["1.20.1", 763, "1.20.1", "84194a2f286ef7c14ed7ce0090dba59902951553"],
+  ["1.15.2", 578, "1.15.2", "bb2b6b1aefcd70dfd1892149ac3a215f6c636b07"],
+  ["1.16", 735, "1.16", "a0d03225615ba897619220e256a266cb33a44b6b"],
+  ["1.16.1", 736, "1.16.1", "a412fd69db1f81db3f511c1463fd304675244077"],
+  ["1.16.2", 751, "1.16.2", "c5f6fb23c3876461d46ec380421e42b289789530"],
+  ["1.16.3", 753, "1.16.3", "f02f4473dbf152c23d7d484952121db0b36698cb"],
+  ["1.16.5", 754, "1.16.5", "1b557e7b033b583cd9f66746b7a9ab1ec1673ced"],
+  ["1.17.1", 756, "1.17.1", "a16d67e5807f57fc4e550299cf20226194497dc2"],
+  ["1.17", 755, "1.17", "0a269b5f2c5b93b1712d0f5dc43b6182b9ab254e"],
+  ["1.18.1", 757, "1.18.1", "125e5adf40c659fd3bce3e66e67a16bb49ecc1b9"],
+  ["1.18.2", 758, "1.18.2", "c8f83c5655308435b3dcf03c06d9fe8740a77469"],
+  ["1.19", 759, "1.19", "e00c4052dac1d59a1188b2aa9d5a87113aaf1122"],
   ["1.19.2", 760, "1.19.2", "f69c284232d7c7580bd89a5a4931c3581eae1378"],
   ["1.19.4", 762, "1.19.4", "8f3112a1049751cc472ec13e397eade5336ca7ae"],
   ["1.19.3", 761, "1.19.3", "c9df48efed58511cdd0213c56b9013a7b5c9ac1f"],
@@ -133,6 +144,7 @@ for (const [gameVersion, protocolVersion, outputVersion, serverSha1] of targets)
   const toCanonical = {};
   const itemRegistry = registries["minecraft:item"].entries;
   const entityRegistry = registries["minecraft:entity_type"].entries;
+  const biomeRegistry = registries["minecraft:biome"]?.entries ?? registries["minecraft:worldgen/biome"]?.entries ?? {};
   const itemBlockStates = {};
   const indexedBlocks = new Map(Object.entries(blocks).map(([name, block]) => [name, {
     block,
@@ -174,6 +186,7 @@ for (const [gameVersion, protocolVersion, outputVersion, serverSha1] of targets)
     entityTypes: {
       player: registryId(entityRegistry, "minecraft:player"), sheep: registryId(entityRegistry, "minecraft:sheep")
     },
+    biomes: { plains: registryId(biomeRegistry, "minecraft:plains") },
     itemBlockStates
   };
   const stateMap = {
@@ -191,7 +204,7 @@ for (const [gameVersion, protocolVersion, outputVersion, serverSha1] of targets)
 }
 
 fs.writeFileSync("server/src/core/data/canonical-block-states.json", JSON.stringify({
-  source: "union of Mojang official Java server reports from 1.19.2 through 26.4.1; original 1.20.1 block-state IDs are preserved",
+  source: "union of Mojang official Java server reports from 1.15.2 through 26.4.1; original 1.20.1 block-state IDs are preserved",
   originalCanonicalStateCount, states: canonicalStates
 }));
 console.log(JSON.stringify({ originalCanonicalStateCount, unionStateCount: canonicalStates.length, generated }));

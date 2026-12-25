@@ -3,6 +3,50 @@ import assert from "node:assert/strict";
 import { createConnection } from "node:net";
 import { once } from "node:events";
 import { WebSocket } from "ws";
+import protocolIds578 from "../src/core/data/java-1.15.2-protocol-ids.json" with { type: "json" };
+import protocolIds404 from "../src/core/data/java-1.13.2-protocol-ids.json" with { type: "json" };
+import protocolIds338 from "../src/core/data/java-1.12.1-protocol-ids.json" with { type: "json" };
+import protocolIds335 from "../src/core/data/java-1.12-protocol-ids.json" with { type: "json" };
+import contentIds338 from "../src/core/data/java-1.12.1-content-ids.json" with { type: "json" };
+import contentIds335 from "../src/core/data/java-1.12-content-ids.json" with { type: "json" };
+import blockStateIds338 from "../src/core/data/java-1.12.1-block-state-ids.json" with { type: "json" };
+import blockStateIds335 from "../src/core/data/java-1.12-block-state-ids.json" with { type: "json" };
+import protocolIds340 from "../src/core/data/java-1.12.2-protocol-ids.json" with { type: "json" };
+import protocolIds316 from "../src/core/data/java-1.11.2-protocol-ids.json" with { type: "json" };
+import protocolIds315 from "../src/core/data/java-1.11-protocol-ids.json" with { type: "json" };
+import protocolIds210 from "../src/core/data/java-1.10.2-protocol-ids.json" with { type: "json" };
+import protocolIds110 from "../src/core/data/java-1.9.4-protocol-ids.json" with { type: "json" };
+import protocolIds109 from "../src/core/data/java-1.9.2-protocol-ids.json" with { type: "json" };
+import protocolIds108 from "../src/core/data/java-1.9.1-protocol-ids.json" with { type: "json" };
+import protocolIds107 from "../src/core/data/java-1.9-protocol-ids.json" with { type: "json" };
+import protocolIds47 from "../src/core/data/java-1.8.9-protocol-ids.json" with { type: "json" };
+import protocolIds5 from "../src/core/data/java-1.7.10-protocol-ids.json" with { type: "json" };
+import protocolIds4 from "../src/core/data/java-1.7.5-protocol-ids.json" with { type: "json" };
+import contentIds340 from "../src/core/data/java-1.12.2-content-ids.json" with { type: "json" };
+import contentIds316 from "../src/core/data/java-1.11.2-content-ids.json" with { type: "json" };
+import contentIds315 from "../src/core/data/java-1.11-content-ids.json" with { type: "json" };
+import contentIds210 from "../src/core/data/java-1.10.2-content-ids.json" with { type: "json" };
+import contentIds110 from "../src/core/data/java-1.9.4-content-ids.json" with { type: "json" };
+import blockStateIds340 from "../src/core/data/java-1.12.2-block-state-ids.json" with { type: "json" };
+import blockStateIds316 from "../src/core/data/java-1.11.2-block-state-ids.json" with { type: "json" };
+import blockStateIds210 from "../src/core/data/java-1.10.2-block-state-ids.json" with { type: "json" };
+import blockStateIds110 from "../src/core/data/java-1.9.4-block-state-ids.json" with { type: "json" };
+import protocolIds498 from "../src/core/data/java-1.14.4-protocol-ids.json" with { type: "json" };
+import protocolIds490 from "../src/core/data/java-1.14.3-protocol-ids.json" with { type: "json" };
+import protocolIds485 from "../src/core/data/java-1.14.2-protocol-ids.json" with { type: "json" };
+import protocolIds480 from "../src/core/data/java-1.14.1-protocol-ids.json" with { type: "json" };
+import protocolIds477 from "../src/core/data/java-1.14-protocol-ids.json" with { type: "json" };
+import protocolIds573 from "../src/core/data/java-1.15-protocol-ids.json" with { type: "json" };
+import protocolIds575 from "../src/core/data/java-1.15.1-protocol-ids.json" with { type: "json" };
+import contentIds498 from "../src/core/data/java-1.14.4-content-ids.json" with { type: "json" };
+import blockStateIds498 from "../src/core/data/java-1.14.4-block-state-ids.json" with { type: "json" };
+import protocolIds735 from "../src/core/data/java-1.16-protocol-ids.json" with { type: "json" };
+import protocolIds736 from "../src/core/data/java-1.16.1-protocol-ids.json" with { type: "json" };
+import protocolIds751 from "../src/core/data/java-1.16.2-protocol-ids.json" with { type: "json" };
+import protocolIds753 from "../src/core/data/java-1.16.3-protocol-ids.json" with { type: "json" };
+import protocolIds754 from "../src/core/data/java-1.16.5-protocol-ids.json" with { type: "json" };
+import protocolIds755 from "../src/core/data/java-1.17-protocol-ids.json" with { type: "json" };
+import protocolIds756 from "../src/core/data/java-1.17.1-protocol-ids.json" with { type: "json" };
 import protocolIds768 from "../src/core/data/java-1.21.3-protocol-ids.json" with { type: "json" };
 import protocolIds769 from "../src/core/data/java-1.21.4-protocol-ids.json" with { type: "json" };
 import protocolIds770 from "../src/core/data/java-1.21.5-protocol-ids.json" with { type: "json" };
@@ -21,14 +65,39 @@ import contentIds779 from "../src/core/data/java-26.4.1-content-ids.json" with {
 import blockStateIds779 from "../src/core/data/java-26.4.1-block-state-ids.json" with { type: "json" };
 import networkRegistryData779 from "../src/core/data/java-26.4.1-network-registries.json" with { type: "json" };
 import protocolIds761 from "../src/core/data/java-1.19.3-protocol-ids.json" with { type: "json" };
+import protocolIds758 from "../src/core/data/java-1.18.2-protocol-ids.json" with { type: "json" };
+import protocolIds757 from "../src/core/data/java-1.18.1-protocol-ids.json" with { type: "json" };
+import protocolIds759 from "../src/core/data/java-1.19-protocol-ids.json" with { type: "json" };
 import protocolIds760 from "../src/core/data/java-1.19.2-protocol-ids.json" with { type: "json" };
 import contentIds761 from "../src/core/data/java-1.19.3-content-ids.json" with { type: "json" };
+import contentIds758 from "../src/core/data/java-1.18.2-content-ids.json" with { type: "json" };
+import contentIds757 from "../src/core/data/java-1.18.1-content-ids.json" with { type: "json" };
+import contentIds759 from "../src/core/data/java-1.19-content-ids.json" with { type: "json" };
 import contentIds760 from "../src/core/data/java-1.19.2-content-ids.json" with { type: "json" };
+import blockStateIds759 from "../src/core/data/java-1.19-block-state-ids.json" with { type: "json" };
+import blockStateIds758 from "../src/core/data/java-1.18.2-block-state-ids.json" with { type: "json" };
+import blockStateIds757 from "../src/core/data/java-1.18.1-block-state-ids.json" with { type: "json" };
 import blockStateIds760 from "../src/core/data/java-1.19.2-block-state-ids.json" with { type: "json" };
 import blockStateIds761 from "../src/core/data/java-1.19.3-block-state-ids.json" with { type: "json" };
 import blockStateIds763 from "../src/core/data/java-1.20.1-block-state-ids.json" with { type: "json" };
+import contentIds578 from "../src/core/data/java-1.15.2-content-ids.json" with { type: "json" };
+import blockStateIds578 from "../src/core/data/java-1.15.2-block-state-ids.json" with { type: "json" };
 import contentIds762 from "../src/core/data/java-1.19.4-content-ids.json" with { type: "json" };
 import blockStateIds762 from "../src/core/data/java-1.19.4-block-state-ids.json" with { type: "json" };
+import contentIds755 from "../src/core/data/java-1.17-content-ids.json" with { type: "json" };
+import contentIds736 from "../src/core/data/java-1.16.1-content-ids.json" with { type: "json" };
+import contentIds735 from "../src/core/data/java-1.16-content-ids.json" with { type: "json" };
+import contentIds754 from "../src/core/data/java-1.16.5-content-ids.json" with { type: "json" };
+import contentIds751 from "../src/core/data/java-1.16.2-content-ids.json" with { type: "json" };
+import contentIds753 from "../src/core/data/java-1.16.3-content-ids.json" with { type: "json" };
+import blockStateIds755 from "../src/core/data/java-1.17-block-state-ids.json" with { type: "json" };
+import blockStateIds736 from "../src/core/data/java-1.16.1-block-state-ids.json" with { type: "json" };
+import blockStateIds735 from "../src/core/data/java-1.16-block-state-ids.json" with { type: "json" };
+import blockStateIds754 from "../src/core/data/java-1.16.5-block-state-ids.json" with { type: "json" };
+import blockStateIds751 from "../src/core/data/java-1.16.2-block-state-ids.json" with { type: "json" };
+import blockStateIds753 from "../src/core/data/java-1.16.3-block-state-ids.json" with { type: "json" };
+import contentIds756 from "../src/core/data/java-1.17.1-content-ids.json" with { type: "json" };
+import blockStateIds756 from "../src/core/data/java-1.17.1-block-state-ids.json" with { type: "json" };
 import {
   createJava1201ChunkPacket,
   deriveJava1201OfflineUuid,
@@ -122,9 +191,30 @@ test("Wrangler native TCP and WebSocket clients share one Durable Object multipl
 test("Durable Object routes protocol 765 mixed-version movement, block edits, and entity state", {
   skip: !Number.isInteger(tcpPort)
 }, async () => {
-  const modern = await connectProtocol765(tcpPort, "DoJava1204");
   const legacy = await connectLoggedIn(tcpPort, "DoJava1201");
+  let modern;
   try {
+    // Breed a dedicated test sheep before the other protocol cases run. The
+    // Durable Object is intentionally shared by this suite, so repeatedly
+    // damaging one of the two default sheep would make later tests depend on
+    // execution order and eventually turn a hurt packet into a death packet.
+    legacy.client.write(makeCreativeSlotPacket(36, 814)); // protocol 763 minecraft:wheat
+    legacy.client.write(makeSheepInteractPacket(0x7fff0001));
+    legacy.client.write(makeSheepInteractPacket(0x7fff0002));
+    let babySpawned = false;
+    for (let index = 0; index < 32 && !babySpawned; index++) {
+      const frame = await legacy.reader.next();
+      const packetId = readPacketId(frame);
+      if (packetId !== 0x01) continue;
+      const entityId = readVarIntMaybe(frame, readVarIntMaybe(frame, 0).next);
+      babySpawned = entityId?.value === 0x7fff0003;
+    }
+    assert.equal(babySpawned, true, "the shared world persists a newly bred sheep for later protocol tests");
+    const babyMetadata = await legacy.reader.next();
+    assert.equal(readPacketId(babyMetadata), 0x52, "the bred sheep's baby metadata follows its spawn");
+    assert.equal(readVarIntMaybe(babyMetadata, readVarIntMaybe(babyMetadata, 0).next).value, 0x7fff0003);
+
+    modern = await connectProtocol765(tcpPort, "DoJava1204");
     assert.equal(readPacketId(await modern.reader.next()), 0x3c, "protocol 765 receives the 763 peer list entry");
     assert.equal(readPacketId(await modern.reader.next()), 0x01, "protocol 765 receives the 763 peer entity");
     assert.equal(readPacketId(await legacy.reader.next()), 0x3a, "protocol 763 receives the 765 peer list entry");
@@ -148,7 +238,7 @@ test("Durable Object routes protocol 765 mixed-version movement, block edits, an
     legacy.client.destroy();
     await waitForPlayersAbsent(["DoJava1204", "DoJava1201"]);
   } finally {
-    modern.client.destroy();
+    modern?.client.destroy();
     legacy.client.destroy();
   }
 });
@@ -187,6 +277,774 @@ test("Durable Object routes protocol 762 block placement and sheep attacks into 
     legacy.client.destroy();
   }
   await waitForPlayersAbsent(["DoJava1194", "DoJava1201For762"]);
+});
+
+test("Durable Object routes protocol 758 login, block edits, breeding, and legacy acknowledgements through one room", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const modern = await connectLoggedIn(tcpPort, "DoJava1201For758");
+  const oldClient = await connectProtocol758(tcpPort, "DoJava1182");
+  assert.equal(await roomHasPlayer("DoJava1182"), true, "protocol 758 remains attached to its Durable Object room");
+  const nativeClientbound = (id) => Number(protocolIds758.clientboundFrom763[id]);
+  const nativeServerbound = (id) => {
+    const mapping = Object.entries(protocolIds758.serverboundTo763).find(([, target]) => Number(target) === id);
+    assert.ok(mapping, `protocol 758 maps protocol 763 serverbound packet ${id}`);
+    return Number(mapping[0]);
+  };
+  try {
+    oldClient.client.write(makePositionPacketWithId(2.5, 65, 0.5, nativeServerbound(0x14)));
+    await expectPacketIdSkippingUnrelated(modern.reader, 0x68,
+      "protocol 758 movement reaches the protocol 763 peer");
+    const nativeItem = contentIds758.items.acacia_button;
+    const nativeState = contentIds758.itemBlockStates[nativeItem];
+    const canonicalState = Number(blockStateIds758.toCanonical[nativeState]);
+    const p763State = Number(blockStateIds763.toProtocol[canonicalState]);
+    oldClient.client.write(concat(
+      makeProtocol761CreativeSlotPacket(nativeServerbound(0x2b), 36, nativeItem),
+      makeProtocol758BlockPlacePacket(nativeServerbound(0x31), 3, 64, 0, 1)
+    ));
+    const placed = await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x0a),
+      "protocol 758 receives its native block update without a sequence ack");
+    assert.equal(readVarIntMaybe(placed, readVarIntMaybe(placed, 0).next + 8).value, nativeState);
+    const placedModern = await expectPacketIdSkippingUnrelated(modern.reader, 0x0a,
+      "protocol 763 receives the protocol 758 world edit");
+    assert.equal(readVarIntMaybe(placedModern, readVarIntMaybe(placedModern, 0).next + 8).value, p763State);
+
+    oldClient.client.write(makeProtocol758BlockDigPacket(nativeServerbound(0x1d), 3, 65, 0, 0));
+    assert.equal(readPacketId(await oldClient.reader.next()), 0x08,
+      "protocol 758 receives the native position/state/status digging acknowledgement");
+    const broken = await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x0a),
+      "protocol 758 receives air after its creative break");
+    assert.equal(readVarIntMaybe(broken, readVarIntMaybe(broken, 0).next + 8).value, 0);
+    const brokenModern = await expectPacketIdSkippingUnrelated(modern.reader, 0x0a,
+      "protocol 763 receives the same canonical air update");
+    assert.equal(readVarIntMaybe(brokenModern, readVarIntMaybe(brokenModern, 0).next + 8).value, 0);
+
+    oldClient.client.write(concat(
+      makeProtocol761CreativeSlotPacket(nativeServerbound(0x2b), 36, contentIds758.items.wheat),
+      makeProtocol758EntityInteractPacket(nativeServerbound(0x10), 0x7fff0001),
+      makeProtocol758EntityInteractPacket(nativeServerbound(0x10), 0x7fff0002)
+    ));
+    assert.deepEqual([readPacketId(await oldClient.reader.next()), readPacketId(await oldClient.reader.next()),
+      readPacketId(await oldClient.reader.next())],
+    [nativeClientbound(0x1c), nativeClientbound(0x01), nativeClientbound(0x52)],
+    "protocol 758 receives breeding hearts, living-entity spawn, and baby metadata");
+    assert.deepEqual([readPacketId(await modern.reader.next()), readPacketId(await modern.reader.next()),
+      readPacketId(await modern.reader.next())], [0x1c, 0x01, 0x52],
+    "protocol 763 receives the same breeding result from the authoritative room");
+  } finally {
+    oldClient.client.destroy();
+    modern.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1182", "DoJava1201For758"]);
+});
+
+test("Durable Object routes Java 1.14 through 1.17.1 movement, edits, and breeding through the same world", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const targets = [
+    [477, protocolIds477, contentIds498, blockStateIds498, "DoJava1140"],
+    [480, protocolIds480, contentIds498, blockStateIds498, "DoJava1141"],
+    [485, protocolIds485, contentIds498, blockStateIds498, "DoJava1142"],
+    [490, protocolIds490, contentIds498, blockStateIds498, "DoJava1143"],
+    [498, protocolIds498, contentIds498, blockStateIds498, "DoJava1144"],
+    [573, protocolIds573, contentIds578, blockStateIds578, "DoJava115"],
+    [575, protocolIds575, contentIds578, blockStateIds578, "DoJava1151"],
+    [578, protocolIds578, contentIds578, blockStateIds578, "DoJava1152"],
+    [735, protocolIds735, contentIds735, blockStateIds735, "DoJava116"],
+    [736, protocolIds736, contentIds736, blockStateIds736, "DoJava1161"],
+    [751, protocolIds751, contentIds751, blockStateIds751, "DoJava1162"],
+    [753, protocolIds753, contentIds753, blockStateIds753, "DoJava1163"],
+    [754, protocolIds754, contentIds754, blockStateIds754, "DoJava1165"],
+    [755, protocolIds755, contentIds755, blockStateIds755, "DoJava117"],
+    [756, protocolIds756, contentIds756, blockStateIds756, "DoJava1171"]
+  ];
+  for (const [protocolVersion, protocolIds, contentIds, blockStateIds, oldName] of targets) {
+    const modern = await connectLoggedIn(tcpPort, `${oldName}Peer`);
+    const oldClient = await connectProtocol117(tcpPort, oldName, protocolVersion, protocolIds);
+    const nativeClientbound = (id) => Number(protocolIds.clientboundFrom763[id]);
+    const nativeServerbound = (id) => {
+      const mapping = Object.entries(protocolIds.serverboundTo763).find(([, target]) => Number(target) === id);
+      assert.ok(mapping, `protocol ${protocolVersion} maps protocol 763 serverbound packet ${id}`);
+      return Number(mapping[0]);
+    };
+    try {
+      assert.equal(oldClient.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x24)).length, 9,
+        `protocol ${protocolVersion} receives nine legacy chunks`);
+      assert.equal(oldClient.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x27)).length, 9,
+        `protocol ${protocolVersion} receives a separate update-light packet for every chunk`);
+      assert.equal(await roomHasPlayer(oldName), true, `protocol ${protocolVersion} remains attached to its Durable Object`);
+      await expectPacketIdSkippingUnrelated(modern.reader, 0x3a, "protocol 763 receives the legacy player-list entry");
+      await expectPacketIdSkippingUnrelated(modern.reader, 0x03, "protocol 763 receives the legacy player entity");
+
+      oldClient.client.write(makePositionPacketWithId(2.5, 65, 0.5, nativeServerbound(0x14)));
+      await expectPacketIdSkippingUnrelated(modern.reader, 0x68,
+        `protocol 763 receives protocol ${protocolVersion} movement`);
+
+      const oldItem = contentIds.items.acacia_button;
+      const oldState = contentIds.itemBlockStates[oldItem];
+      const canonicalState = Number(blockStateIds.toCanonical[oldState]);
+      const modernState = Number(blockStateIds763.toProtocol[canonicalState]);
+      oldClient.client.write(concat(
+        protocolVersion <= 578
+          ? makeProtocol1152CreativeSlotPacket(nativeServerbound(0x2b), 36, oldItem)
+          : makeProtocol761CreativeSlotPacket(nativeServerbound(0x2b), 36, oldItem),
+        makeProtocol758BlockPlacePacket(nativeServerbound(0x31), 3, 64, 0, 1)
+      ));
+      const placed = await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x0a),
+        `protocol ${protocolVersion} receives its placed block`);
+      assert.equal(readVarIntMaybe(placed, readVarIntMaybe(placed, 0).next + 8).value, oldState);
+      const placedModern = await expectPacketIdSkippingUnrelated(modern.reader, 0x0a,
+        `protocol 763 receives protocol ${protocolVersion}'s block edit`);
+      assert.equal(readVarIntMaybe(placedModern, readVarIntMaybe(placedModern, 0).next + 8).value, modernState);
+
+      oldClient.client.write(makeProtocol758BlockDigPacket(nativeServerbound(0x1d), 3, 65, 0, 0));
+      if (protocolVersion >= 498) {
+        await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x06),
+          `protocol ${protocolVersion} receives its creative digging acknowledgement`);
+      }
+      const broken = await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x0a),
+        `protocol ${protocolVersion} receives air after breaking its block`);
+      assert.equal(readVarIntMaybe(broken, readVarIntMaybe(broken, 0).next + 8).value, 0);
+      const brokenModern = await expectPacketIdSkippingUnrelated(modern.reader, 0x0a,
+        `protocol 763 receives the same block removal`);
+      assert.equal(readVarIntMaybe(brokenModern, readVarIntMaybe(brokenModern, 0).next + 8).value, 0);
+
+      oldClient.client.write(concat(
+        protocolVersion <= 578
+          ? makeProtocol1152CreativeSlotPacket(nativeServerbound(0x2b), 36, contentIds.items.wheat)
+          : makeProtocol761CreativeSlotPacket(nativeServerbound(0x2b), 36, contentIds.items.wheat),
+        protocolVersion <= 578
+          ? makeProtocol1152EntityInteractPacket(nativeServerbound(0x10), 0x7fff0001)
+          : makeProtocol758EntityInteractPacket(nativeServerbound(0x10), 0x7fff0001),
+        protocolVersion <= 578
+          ? makeProtocol1152EntityInteractPacket(nativeServerbound(0x10), 0x7fff0002)
+          : makeProtocol758EntityInteractPacket(nativeServerbound(0x10), 0x7fff0002)
+      ));
+      const breedingIds = [nativeClientbound(0x1c), nativeClientbound(0x01), nativeClientbound(0x52)];
+      for (const id of breedingIds) await expectPacketIdSkippingUnrelated(oldClient.reader, id,
+        `protocol ${protocolVersion} receives a sheep breeding event`);
+      for (const id of [0x1c, 0x01, 0x52]) await expectPacketIdSkippingUnrelated(modern.reader, id,
+        "protocol 763 receives the same authoritative sheep breeding event");
+    } finally {
+      oldClient.client.destroy();
+      modern.client.destroy();
+    }
+    await waitForPlayersAbsent([oldName, `${oldName}Peer`]);
+  }
+});
+
+test("Durable Object serves Java 1.13.2 chunks and relays mixed-version player entities", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectProtocol113(tcpPort, "DoJava1132", 404, protocolIds404);
+  const modern = await connectLoggedIn(tcpPort, "DoJava1201P1132");
+  const nativeClientbound = (sourceId) => Number(protocolIds404.clientboundFrom763[sourceId]);
+  try {
+    assert.equal(await roomHasPlayer("DoJava1132"), true, "protocol 404 remains attached to its Durable Object room");
+    assert.ok(legacy.initialFrames.some((frame) => readPacketId(frame) === nativeClientbound(0x28)),
+      "Durable Object sends the protocol 404 Join Game packet");
+    assert.equal(legacy.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x24)).length, 9,
+      "Durable Object sends nine 1.13.2 Chunk Data packets");
+    assert.equal(protocolIds404.clientboundFrom763[0x27], undefined,
+      "protocol 404 carries light data inside chunks and has no separate light packet");
+
+    const legacyPeerInfo = await legacy.reader.next();
+    assert.equal(readPacketId(legacyPeerInfo), nativeClientbound(0x3a),
+      "protocol 404 receives the modern player's legacy player-info entry");
+    const legacySpawn = await legacy.reader.next();
+    assert.equal(readPacketId(legacySpawn), nativeClientbound(0x03),
+      "protocol 404 receives the modern player's legacy entity spawn");
+    assert.equal(legacySpawn.at(-1), 0xff, "legacy player spawn ends with an empty metadata terminator");
+    assert.equal(readPacketId(await modern.reader.next()), 0x3a,
+      "protocol 763 receives the protocol 404 player's player-info entry");
+    assert.equal(readPacketId(await modern.reader.next()), 0x03,
+      "protocol 763 receives the protocol 404 player's entity spawn");
+  } finally {
+    legacy.client.destroy();
+    modern.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1132", "DoJava1201P1132"]);
+});
+
+test("Durable Object shares Java 1.12.2 metadata block edits with Java 1.20.1", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectProtocol113(tcpPort, "DoJava1122", 340, protocolIds340);
+  const modern = await connectLoggedIn(tcpPort, "DoJava1201P1122");
+  const nativeClientbound = (sourceId) => Number(protocolIds340.clientboundFrom763[sourceId]);
+  try {
+    assert.equal(await roomHasPlayer("DoJava1122"), true,
+      "protocol 340 remains attached to the authoritative Durable Object room");
+    assert.equal(legacy.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x24)).length, 9,
+      "protocol 340 receives nine legacy chunk columns");
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x3a),
+      "protocol 340 receives protocol 763 player-list data");
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x03),
+      "protocol 340 receives protocol 763 player entity data");
+    assert.equal(readPacketId(await modern.reader.next()), 0x3a,
+      "protocol 763 receives protocol 340 player-list data");
+    assert.equal(readPacketId(await modern.reader.next()), 0x03,
+      "protocol 763 receives protocol 340 player entity data");
+
+    const placeLegacyBlock = (x, itemId, damage) => {
+      const slot = concat(Uint8Array.of(0, 36, (itemId >>> 8) & 0xff, itemId & 0xff, 1,
+        (damage >>> 8) & 0xff, damage & 0xff, 0));
+      const position = new Uint8Array(8);
+      new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, 64, 0), false);
+      const place = concat(position, concat(Uint8Array.of(1, 0), new Uint8Array(12)));
+      legacy.client.write(concat(
+        encodeFrame(concat(encodeVarInt(0x1b), slot)),
+        encodeFrame(concat(encodeVarInt(0x1f), place))
+      ));
+    };
+    const p763StateFor = (canonicalState) => Number(blockStateIds763.toProtocol[canonicalState]);
+    placeLegacyBlock(0, contentIds340.items.wool, 14);
+    const oldPlaced = await legacy.reader.next();
+    const modernPlaced = await modern.reader.next();
+    assert.equal(readPacketId(oldPlaced), nativeClientbound(0x0a),
+      "protocol 340 receives the metadata-aware native block update");
+    assert.equal(readPacketId(modernPlaced), 0x0a,
+      "protocol 763 receives the same block update from the Durable Object");
+    const legacyWoolState = Number(contentIds340.itemDamageStates[`${contentIds340.items.wool}:14`]);
+    assert.equal(readVarIntMaybe(oldPlaced, readVarIntMaybe(oldPlaced, 0).next + 8).value,
+      Number(blockStateIds340.toProtocol[legacyWoolState]));
+    assert.equal(readVarIntMaybe(modernPlaced, readVarIntMaybe(modernPlaced, 0).next + 8).value,
+      p763StateFor(legacyWoolState), "the canonical shared state preserves red-wool metadata");
+
+    const dig = new Uint8Array(8);
+    new DataView(dig.buffer).setBigInt64(0, encodeJava1201Position(0, 65, 0), false);
+    legacy.client.write(encodeFrame(concat(encodeVarInt(0x14), concat(encodeVarInt(2), concat(dig, Uint8Array.of(1))))));
+    const oldBroken = await legacy.reader.next();
+    const modernBroken = await modern.reader.next();
+    assert.equal(readPacketId(oldBroken), nativeClientbound(0x0a));
+    assert.equal(readPacketId(modernBroken), 0x0a);
+    assert.equal(readVarIntMaybe(oldBroken, readVarIntMaybe(oldBroken, 0).next + 8).value, 0);
+    assert.equal(readVarIntMaybe(modernBroken, readVarIntMaybe(modernBroken, 0).next + 8).value, 0,
+      "the Durable Object broadcasts protocol 340 block breaking as canonical air");
+  } finally {
+    legacy.client.destroy();
+    modern.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1122", "DoJava1201P1122"]);
+});
+
+test("Durable Object shares protocol 316 players and metadata block edits with Java 1.20.1", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectProtocol113(tcpPort, "DoJava1112", 316, protocolIds316);
+  const modern = await connectLoggedIn(tcpPort, "DoJava1201P1112");
+  const nativeClientbound = (sourceId) => Number(protocolIds316.clientboundFrom763[sourceId]);
+  try {
+    assert.equal(await roomHasPlayer("DoJava1112"), true,
+      "protocol 316 remains attached to the authoritative Durable Object room");
+    assert.equal(legacy.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x24)).length, 9,
+      "protocol 316 receives nine legacy chunk columns");
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x3a),
+      "protocol 316 receives the modern player's legacy player-info entry");
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x03),
+      "protocol 316 receives the modern player's legacy player spawn");
+    assert.equal(readPacketId(await modern.reader.next()), 0x3a,
+      "the modern client receives protocol 316 player-info data");
+    assert.equal(readPacketId(await modern.reader.next()), 0x03,
+      "the modern client receives the protocol 316 player spawn");
+
+    const slot = Uint8Array.of(0, 36, 0, contentIds316.items.wool, 1, 0, 14, 0);
+    const position = new Uint8Array(8);
+    new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(0, 64, 0), false);
+    const place = concat(position, concat(Uint8Array.of(1, 0), new Uint8Array(12)));
+    legacy.client.write(concat(encodeFrame(concat(encodeVarInt(0x18), slot)),
+      encodeFrame(concat(encodeVarInt(0x1c), place))));
+    const oldPlaced = await legacy.reader.next();
+    const modernPlaced = await modern.reader.next();
+    const canonicalWool = Number(contentIds316.itemDamageStates[`${contentIds316.items.wool}:14`]);
+    assert.equal(readPacketId(oldPlaced), nativeClientbound(0x0a));
+    assert.equal(readPacketId(modernPlaced), 0x0a);
+    assert.equal(readVarIntMaybe(oldPlaced, readVarIntMaybe(oldPlaced, 0).next + 8).value,
+      Number(blockStateIds316.toProtocol[canonicalWool]));
+    assert.equal(readVarIntMaybe(modernPlaced, readVarIntMaybe(modernPlaced, 0).next + 8).value,
+      Number(blockStateIds763.toProtocol[canonicalWool]), "the shared world retains the 1.11 red-wool variant");
+
+    const dig = new Uint8Array(8);
+    new DataView(dig.buffer).setBigInt64(0, encodeJava1201Position(0, 65, 0), false);
+    legacy.client.write(encodeFrame(concat(encodeVarInt(0x13), concat(encodeVarInt(2), concat(dig, Uint8Array.of(1))))));
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x0a));
+    assert.equal(readPacketId(await modern.reader.next()), 0x0a);
+  } finally {
+    legacy.client.destroy();
+    modern.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1112", "DoJava1201P1112"]);
+});
+
+test("Durable Object routes Java 1.11 protocol 315 players and native block edits through the shared room", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectProtocol113(tcpPort, "DoJava111", 315, protocolIds315);
+  const modern = await connectLoggedIn(tcpPort, "DoJava1201P111");
+  const nativeClientbound = (sourceId) => Number(protocolIds315.clientboundFrom763[sourceId]);
+  try {
+    assert.equal(await roomHasPlayer("DoJava111"), true);
+    assert.equal(legacy.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x24)).length, 9);
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x3a));
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x03));
+    assert.equal(readPacketId(await modern.reader.next()), 0x3a);
+    assert.equal(readPacketId(await modern.reader.next()), 0x03);
+
+    const slot = Uint8Array.of(0, 36, 0, contentIds315.items.wool, 1, 0, 14, 0);
+    const position = new Uint8Array(8);
+    new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(0, 64, 0), false);
+    const place = concat(position, concat(Uint8Array.of(1, 0), new Uint8Array(12)));
+    legacy.client.write(concat(encodeFrame(concat(encodeVarInt(0x18), slot)),
+      encodeFrame(concat(encodeVarInt(0x1c), place))));
+    const oldPlaced = await legacy.reader.next();
+    const modernPlaced = await modern.reader.next();
+    const canonicalWool = Number(contentIds315.itemDamageStates[`${contentIds315.items.wool}:14`]);
+    assert.equal(readPacketId(oldPlaced), nativeClientbound(0x0a));
+    assert.equal(readPacketId(modernPlaced), 0x0a);
+    assert.equal(readVarIntMaybe(oldPlaced, readVarIntMaybe(oldPlaced, 0).next + 8).value,
+      Number(blockStateIds316.toProtocol[canonicalWool]));
+    assert.equal(readVarIntMaybe(modernPlaced, readVarIntMaybe(modernPlaced, 0).next + 8).value,
+      Number(blockStateIds763.toProtocol[canonicalWool]));
+  } finally {
+    legacy.client.destroy();
+    modern.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava111", "DoJava1201P111"]);
+});
+
+test("Durable Object shares protocol 110 players and legacy block edits with Java 1.20.1", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectProtocol113(tcpPort, "DoJava194", 110, protocolIds110);
+  const modern = await connectLoggedIn(tcpPort, "DoJava1201P194");
+  const nativeClientbound = (sourceId) => Number(protocolIds110.clientboundFrom763[sourceId]);
+  try {
+    assert.equal(await roomHasPlayer("DoJava194"), true,
+      "protocol 110 remains attached to the authoritative Durable Object room");
+    assert.equal(legacy.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x24)).length, 9,
+      "protocol 110 receives nine legacy chunk columns");
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x3a));
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x03));
+    assert.equal(readPacketId(await modern.reader.next()), 0x3a);
+    assert.equal(readPacketId(await modern.reader.next()), 0x03);
+
+    const slot = Uint8Array.of(0, 36, 0, contentIds110.items.wool, 1, 0, 14, 0);
+    const position = new Uint8Array(8);
+    new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(0, 64, 0), false);
+    const place = concat(position, concat(Uint8Array.of(1, 0, 8, 8, 8)));
+    legacy.client.write(concat(encodeFrame(concat(encodeVarInt(0x18), slot)),
+      encodeFrame(concat(encodeVarInt(0x1c), place))));
+    const oldPlaced = await legacy.reader.next();
+    const modernPlaced = await modern.reader.next();
+    const canonicalWool = Number(contentIds110.itemDamageStates[`${contentIds110.items.wool}:14`]);
+    assert.equal(readPacketId(oldPlaced), nativeClientbound(0x0a));
+    assert.equal(readPacketId(modernPlaced), 0x0a);
+    assert.equal(readVarIntMaybe(oldPlaced, readVarIntMaybe(oldPlaced, 0).next + 8).value,
+      Number(blockStateIds110.toProtocol[canonicalWool]));
+    assert.equal(readVarIntMaybe(modernPlaced, readVarIntMaybe(modernPlaced, 0).next + 8).value,
+      Number(blockStateIds763.toProtocol[canonicalWool]));
+
+    const dig = new Uint8Array(8);
+    new DataView(dig.buffer).setBigInt64(0, encodeJava1201Position(0, 65, 0), false);
+    legacy.client.write(encodeFrame(concat(encodeVarInt(0x13), concat(encodeVarInt(2), concat(dig, Uint8Array.of(1))))));
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x0a));
+    assert.equal(readPacketId(await modern.reader.next()), 0x0a);
+  } finally {
+    legacy.client.destroy();
+    modern.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava194", "DoJava1201P194"]);
+});
+
+test("Durable Object shares protocol 109 players and legacy block edits with Java 1.20.1", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectProtocol113(tcpPort, "DoJava192", 109, protocolIds109);
+  const modern = await connectLoggedIn(tcpPort, "DoJava1201P192");
+  const nativeClientbound = (sourceId) => Number(protocolIds109.clientboundFrom763[sourceId]);
+  try {
+    assert.equal(await roomHasPlayer("DoJava192"), true,
+      "protocol 109 remains attached to the authoritative Durable Object room");
+    assert.equal(legacy.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x24)).length, 9,
+      "protocol 109 receives nine legacy chunk columns");
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x3a));
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x03));
+    assert.equal(readPacketId(await modern.reader.next()), 0x3a);
+    assert.equal(readPacketId(await modern.reader.next()), 0x03);
+
+    const slot = Uint8Array.of(0, 36, 0, contentIds110.items.wool, 1, 0, 14, 0);
+    const position = new Uint8Array(8);
+    new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(0, 64, 0), false);
+    const place = concat(position, concat(Uint8Array.of(1, 0, 8, 8, 8)));
+    legacy.client.write(concat(encodeFrame(concat(encodeVarInt(0x18), slot)),
+      encodeFrame(concat(encodeVarInt(0x1c), place))));
+    const oldPlaced = await legacy.reader.next();
+    const modernPlaced = await modern.reader.next();
+    const canonicalWool = Number(contentIds110.itemDamageStates[`${contentIds110.items.wool}:14`]);
+    assert.equal(readPacketId(oldPlaced), nativeClientbound(0x0a));
+    assert.equal(readPacketId(modernPlaced), 0x0a);
+    assert.equal(readVarIntMaybe(oldPlaced, readVarIntMaybe(oldPlaced, 0).next + 8).value,
+      Number(blockStateIds110.toProtocol[canonicalWool]));
+    assert.equal(readVarIntMaybe(modernPlaced, readVarIntMaybe(modernPlaced, 0).next + 8).value,
+      Number(blockStateIds763.toProtocol[canonicalWool]));
+
+    const dig = new Uint8Array(8);
+    new DataView(dig.buffer).setBigInt64(0, encodeJava1201Position(0, 65, 0), false);
+    legacy.client.write(encodeFrame(concat(encodeVarInt(0x13), concat(encodeVarInt(2), concat(dig, Uint8Array.of(1))))));
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x0a));
+    assert.equal(readPacketId(await modern.reader.next()), 0x0a);
+  } finally {
+    legacy.client.destroy();
+    modern.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava192", "DoJava1201P192"]);
+});
+
+test("Durable Object routes Java 1.9.1 protocol 108 through the multiplayer room", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectProtocol113(tcpPort, "DoJava191", 108, protocolIds108);
+  const modern = await connectLoggedIn(tcpPort, "DoJava1201P191");
+  const nativeClientbound = (sourceId) => Number(protocolIds108.clientboundFrom763[sourceId]);
+  try {
+    assert.equal(await roomHasPlayer("DoJava191"), true);
+    assert.equal(legacy.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x24)).length, 9);
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x3a));
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x03));
+    assert.equal(readPacketId(await modern.reader.next()), 0x3a);
+    assert.equal(readPacketId(await modern.reader.next()), 0x03);
+  } finally {
+    legacy.client.destroy();
+    modern.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava191", "DoJava1201P191"]);
+});
+
+test("Durable Object routes Java 1.9 protocol 107 through the multiplayer room", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectProtocol113(tcpPort, "DoJava19", 107, protocolIds107);
+  const modern = await connectLoggedIn(tcpPort, "DoJava1201P19");
+  const nativeClientbound = (sourceId) => Number(protocolIds107.clientboundFrom763[sourceId]);
+  try {
+    assert.equal(await roomHasPlayer("DoJava19"), true);
+    assert.equal(legacy.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x24)).length, 9);
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x3a));
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x03));
+    assert.equal(readPacketId(await modern.reader.next()), 0x3a);
+    assert.equal(readPacketId(await modern.reader.next()), 0x03);
+  } finally {
+    legacy.client.destroy();
+    modern.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava19", "DoJava1201P19"]);
+});
+
+test("Durable Object synchronizes Java 1.7.2–1.7.10 players using each native profile layout", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  for (const [protocolVersion, protocolIds] of [[4, protocolIds4], [5, protocolIds5]]) {
+    const suffix = protocolVersion === 4 ? "Proto4" : "Proto5";
+    const legacy = await connectProtocol113(tcpPort, `DoJava17${suffix}`, protocolVersion, protocolIds);
+    const modernName = `DoModern${suffix}`;
+    const modern = await connectLoggedIn(tcpPort, modernName);
+    const nativeClientbound = (sourceId) => Number(protocolIds.clientboundFrom763[sourceId]);
+    try {
+      assert.equal(await roomHasPlayer(`DoJava17${suffix}`), true,
+        `protocol ${protocolVersion} stays attached to the authoritative Durable Object room`);
+      assert.equal(legacy.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x24)).length, 9,
+        `protocol ${protocolVersion} receives its nine compressed legacy chunk columns`);
+      const nativePlayerInfo = await legacy.reader.next();
+      const nativePlayerSpawn = await legacy.reader.next();
+      assert.equal(readPacketId(nativePlayerInfo), nativeClientbound(0x3a),
+        `protocol ${protocolVersion} receives the 1.7 name-based player-list entry`);
+      assert.equal(readPacketId(nativePlayerSpawn), nativeClientbound(0x03),
+        `protocol ${protocolVersion} receives the native 1.7 named-player spawn`);
+      const body = nativePlayerSpawn.subarray(readVarIntMaybe(nativePlayerSpawn, 0).next);
+      let cursor = readVarIntMaybe(body, 0).next;
+      if (protocolVersion === 5) {
+        const uuid = readWireString(body, cursor); cursor = uuid.next;
+        assert.match(uuid.value, /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
+      }
+      const username = readWireString(body, cursor); cursor = username.next;
+      assert.equal(username.value, modernName,
+        `protocol ${protocolVersion} carries the peer name in its correct Spawn Player field`);
+      assert.equal(readPacketId(await modern.reader.next()), 0x3a,
+        `Java 1.20.1 receives the matching player-list entry for protocol ${protocolVersion}`);
+      assert.equal(readPacketId(await modern.reader.next()), 0x03,
+        `Java 1.20.1 receives the matching player entity for protocol ${protocolVersion}`);
+    } finally {
+      legacy.client.destroy();
+      modern.client.destroy();
+    }
+    await waitForPlayersAbsent([`DoJava17${suffix}`, `DoModern${suffix}`]);
+  }
+});
+
+test("Durable Object routes Java 1.8 protocol 47 player synchronization through the multiplayer room", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectProtocol113(tcpPort, "DoJava18", 47, protocolIds47);
+  const modern = await connectLoggedIn(tcpPort, "DoJava1201P18");
+  const nativeClientbound = (sourceId) => Number(protocolIds47.clientboundFrom763[sourceId]);
+  try {
+    assert.equal(await roomHasPlayer("DoJava18"), true,
+      "protocol 47 stays attached to the authoritative Durable Object room");
+    assert.equal(legacy.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x24)).length, 9,
+      "protocol 47 receives nine native chunk columns");
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x3a),
+      "protocol 47 receives the native player-list entry");
+    const playerSpawn = await legacy.reader.next();
+    assert.equal(readPacketId(playerSpawn), nativeClientbound(0x03),
+      "protocol 47 receives a native named-player spawn");
+    const spawnBody = playerSpawn.subarray(readVarIntMaybe(playerSpawn, 0).next);
+    const entityId = readVarIntMaybe(spawnBody, 0);
+    const coordinatesOffset = entityId.next + 16;
+    const spawnView = new DataView(spawnBody.buffer, spawnBody.byteOffset + coordinatesOffset, 16);
+    assert.deepEqual([spawnView.getInt32(0, false), spawnView.getInt32(4, false), spawnView.getInt32(8, false)], [16, 2080, 16],
+      "protocol 47 named-player coordinates use signed 1/32-block integers");
+    assert.equal(spawnBody.at(-3), 0);
+    assert.equal(spawnBody.at(-2), 0);
+    assert.equal(spawnBody.at(-1), 0x7f, "protocol 47 player metadata ends with the 1.8 terminator");
+    assert.equal(readPacketId(await modern.reader.next()), 0x3a,
+      "modern client receives the existing protocol 47 player-list entry");
+    assert.equal(readPacketId(await modern.reader.next()), 0x03,
+      "modern client receives the existing protocol 47 player spawn");
+  } finally {
+    legacy.client.destroy();
+    modern.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava18", "DoJava1201P18"]);
+});
+
+test("Durable Object shares protocol 210 players and legacy block edits with Java 1.20.1", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectProtocol113(tcpPort, "DoJava1102", 210, protocolIds210);
+  const modern = await connectLoggedIn(tcpPort, "DoJava1201P1102");
+  const nativeClientbound = (sourceId) => Number(protocolIds210.clientboundFrom763[sourceId]);
+  try {
+    assert.equal(await roomHasPlayer("DoJava1102"), true,
+      "protocol 210 remains attached to the authoritative Durable Object room");
+    assert.equal(legacy.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x24)).length, 9,
+      "protocol 210 receives nine legacy chunk columns");
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x3a));
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x03));
+    assert.equal(readPacketId(await modern.reader.next()), 0x3a);
+    assert.equal(readPacketId(await modern.reader.next()), 0x03);
+
+    const slot = Uint8Array.of(0, 36, 0, contentIds210.items.wool, 1, 0, 14, 0);
+    const position = new Uint8Array(8);
+    new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(0, 64, 0), false);
+    const place = concat(position, concat(Uint8Array.of(1, 0, 8, 8, 8)));
+    legacy.client.write(concat(encodeFrame(concat(encodeVarInt(0x18), slot)),
+      encodeFrame(concat(encodeVarInt(0x1c), place))));
+    const oldPlaced = await legacy.reader.next();
+    const modernPlaced = await modern.reader.next();
+    const canonicalWool = Number(contentIds210.itemDamageStates[`${contentIds210.items.wool}:14`]);
+    assert.equal(readPacketId(oldPlaced), nativeClientbound(0x0a));
+    assert.equal(readPacketId(modernPlaced), 0x0a);
+    assert.equal(readVarIntMaybe(oldPlaced, readVarIntMaybe(oldPlaced, 0).next + 8).value,
+      Number(blockStateIds210.toProtocol[canonicalWool]));
+    assert.equal(readVarIntMaybe(modernPlaced, readVarIntMaybe(modernPlaced, 0).next + 8).value,
+      Number(blockStateIds763.toProtocol[canonicalWool]));
+
+    const dig = new Uint8Array(8);
+    new DataView(dig.buffer).setBigInt64(0, encodeJava1201Position(0, 65, 0), false);
+    legacy.client.write(encodeFrame(concat(encodeVarInt(0x13), concat(encodeVarInt(2), concat(dig, Uint8Array.of(1))))));
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x0a));
+    assert.equal(readPacketId(await modern.reader.next()), 0x0a);
+  } finally {
+    legacy.client.destroy();
+    modern.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1102", "DoJava1201P1102"]);
+});
+
+test("Durable Object shares Java 1.12.1 metadata block edits with Java 1.20.1", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectProtocol113(tcpPort, "DoJava1121", 338, protocolIds338);
+  const modern = await connectLoggedIn(tcpPort, "DoJava1201P1121");
+  const nativeClientbound = (sourceId) => Number(protocolIds338.clientboundFrom763[sourceId]);
+  try {
+    assert.equal(await roomHasPlayer("DoJava1121"), true,
+      "protocol 338 remains attached to the authoritative Durable Object room");
+    assert.equal(legacy.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x24)).length, 9,
+      "protocol 338 receives nine legacy chunk columns");
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x3a));
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x03));
+    assert.equal(readPacketId(await modern.reader.next()), 0x3a);
+    assert.equal(readPacketId(await modern.reader.next()), 0x03);
+
+    const slot = Uint8Array.of(0, 36, 0, contentIds338.items.wool, 1, 0, 14, 0);
+    const position = new Uint8Array(8);
+    new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(0, 64, 0), false);
+    const place = concat(position, concat(Uint8Array.of(1, 0), new Uint8Array(12)));
+    legacy.client.write(concat(encodeFrame(concat(encodeVarInt(0x1b), slot)),
+      encodeFrame(concat(encodeVarInt(0x1f), place))));
+    const oldPlaced = await legacy.reader.next();
+    const modernPlaced = await modern.reader.next();
+    const canonicalRedWool = Number(contentIds338.itemDamageStates[`${contentIds338.items.wool}:14`]);
+    assert.equal(readPacketId(oldPlaced), nativeClientbound(0x0a));
+    assert.equal(readPacketId(modernPlaced), 0x0a);
+    assert.equal(readVarIntMaybe(oldPlaced, readVarIntMaybe(oldPlaced, 0).next + 8).value,
+      Number(blockStateIds338.toProtocol[canonicalRedWool]));
+    assert.equal(readVarIntMaybe(modernPlaced, readVarIntMaybe(modernPlaced, 0).next + 8).value,
+      Number(blockStateIds763.toProtocol[canonicalRedWool]), "protocol 338 metadata reaches the shared canonical world");
+  } finally {
+    legacy.client.destroy();
+    modern.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1121", "DoJava1201P1121"]);
+});
+
+test("Durable Object shares Java 1.12 packet IDs and wool metadata with Java 1.20.1", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectProtocol113(tcpPort, "DoJava112", 335, protocolIds335);
+  const modern = await connectLoggedIn(tcpPort, "DoJava1201P112");
+  const nativeClientbound = (sourceId) => Number(protocolIds335.clientboundFrom763[sourceId]);
+  try {
+    assert.equal(await roomHasPlayer("DoJava112"), true,
+      "protocol 335 remains attached to the authoritative Durable Object room");
+    assert.equal(legacy.initialFrames.filter((frame) => readPacketId(frame) === nativeClientbound(0x24)).length, 9);
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x3a));
+    assert.equal(readPacketId(await legacy.reader.next()), nativeClientbound(0x03));
+    assert.equal(readPacketId(await modern.reader.next()), 0x3a);
+    assert.equal(readPacketId(await modern.reader.next()), 0x03);
+
+    const slot = Uint8Array.of(0, 36, 0, contentIds335.items.wool, 1, 0, 14, 0);
+    const position = new Uint8Array(8);
+    new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(0, 64, 0), false);
+    const place = concat(position, concat(Uint8Array.of(1, 0), new Uint8Array(12)));
+    legacy.client.write(concat(encodeFrame(concat(encodeVarInt(0x1b), slot)),
+      encodeFrame(concat(encodeVarInt(0x1f), place))));
+    const oldPlaced = await legacy.reader.next();
+    const modernPlaced = await modern.reader.next();
+    const canonicalRedWool = Number(contentIds335.itemDamageStates[`${contentIds335.items.wool}:14`]);
+    assert.equal(readPacketId(oldPlaced), nativeClientbound(0x0a));
+    assert.equal(readPacketId(modernPlaced), 0x0a);
+    assert.equal(readVarIntMaybe(oldPlaced, readVarIntMaybe(oldPlaced, 0).next + 8).value,
+      Number(blockStateIds335.toProtocol[canonicalRedWool]));
+    assert.equal(readVarIntMaybe(modernPlaced, readVarIntMaybe(modernPlaced, 0).next + 8).value,
+      Number(blockStateIds763.toProtocol[canonicalRedWool]),
+      "protocol 335 metadata reaches the shared canonical world");
+  } finally {
+    legacy.client.destroy();
+    modern.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava112", "DoJava1201P112"]);
+});
+
+test("Durable Object routes Java 1.18/1.18.1 protocol 757 players, edits, breeding, and legacy acknowledgements", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const modern = await connectLoggedIn(tcpPort, "DoJava1201For757");
+  const oldClient = await connectProtocol757(tcpPort, "DoJava1181");
+  assert.equal(await roomHasPlayer("DoJava1181"), true, "protocol 757 remains attached to its Durable Object room");
+  const nativeClientbound = (id) => Number(protocolIds757.clientboundFrom763[id]);
+  const nativeServerbound = (id) => {
+    const mapping = Object.entries(protocolIds757.serverboundTo763).find(([, target]) => Number(target) === id);
+    assert.ok(mapping, `protocol 757 maps protocol 763 serverbound packet ${id}`);
+    return Number(mapping[0]);
+  };
+  try {
+    oldClient.client.write(makePositionPacketWithId(2.5, 65, 0.5, nativeServerbound(0x14)));
+    await expectPacketIdSkippingUnrelated(modern.reader, 0x68, "protocol 757 movement reaches protocol 763");
+    const nativeItem = contentIds757.items.acacia_button;
+    const nativeState = contentIds757.itemBlockStates[nativeItem];
+    const canonicalState = Number(blockStateIds757.toCanonical[nativeState]);
+    const p763State = Number(blockStateIds763.toProtocol[canonicalState]);
+    oldClient.client.write(concat(
+      makeProtocol761CreativeSlotPacket(nativeServerbound(0x2b), 36, nativeItem),
+      makeProtocol758BlockPlacePacket(nativeServerbound(0x31), 3, 64, 0, 1)
+    ));
+    const placed = await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x0a),
+      "protocol 757 receives its native block update without a sequence acknowledgement");
+    assert.equal(readVarIntMaybe(placed, readVarIntMaybe(placed, 0).next + 8).value, nativeState);
+    const placedModern = await expectPacketIdSkippingUnrelated(modern.reader, 0x0a,
+      "protocol 763 receives the protocol 757 world edit");
+    assert.equal(readVarIntMaybe(placedModern, readVarIntMaybe(placedModern, 0).next + 8).value, p763State);
+
+    oldClient.client.write(makeProtocol758BlockDigPacket(nativeServerbound(0x1d), 3, 65, 0, 0));
+    assert.equal(readPacketId(await oldClient.reader.next()), nativeClientbound(0x06),
+      "protocol 757 receives its position/state/status digging acknowledgement");
+    const broken = await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x0a),
+      "protocol 757 receives air after its creative break");
+    assert.equal(readVarIntMaybe(broken, readVarIntMaybe(broken, 0).next + 8).value, 0);
+    const brokenModern = await expectPacketIdSkippingUnrelated(modern.reader, 0x0a,
+      "protocol 763 receives the same canonical air update");
+    assert.equal(readVarIntMaybe(brokenModern, readVarIntMaybe(brokenModern, 0).next + 8).value, 0);
+
+    oldClient.client.write(concat(
+      makeProtocol761CreativeSlotPacket(nativeServerbound(0x2b), 36, contentIds757.items.wheat),
+      makeProtocol758EntityInteractPacket(nativeServerbound(0x10), 0x7fff0001),
+      makeProtocol758EntityInteractPacket(nativeServerbound(0x10), 0x7fff0002)
+    ));
+    assert.deepEqual([readPacketId(await oldClient.reader.next()), readPacketId(await oldClient.reader.next()),
+      readPacketId(await oldClient.reader.next())],
+    [nativeClientbound(0x1c), nativeClientbound(0x01), nativeClientbound(0x52)],
+    "protocol 757 receives sheep breeding events using its native packet IDs");
+    assert.deepEqual([readPacketId(await modern.reader.next()), readPacketId(await modern.reader.next()),
+      readPacketId(await modern.reader.next())], [0x1c, 0x01, 0x52],
+    "protocol 763 receives the same authoritative sheep breeding result");
+  } finally {
+    oldClient.client.destroy();
+    modern.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava1181", "DoJava1201For757"]);
+});
+
+test("Durable Object routes protocol 759 players, block edits, and sheep attacks through one canonical world", {
+  skip: !Number.isInteger(tcpPort)
+}, async () => {
+  const legacy = await connectLoggedIn(tcpPort, "DoJava1201For759");
+  const oldClient = await connectProtocol759(tcpPort, "DoJava119");
+  assert.equal(await roomHasPlayer("DoJava119"), true, "protocol 759 remains in the Durable Object after world entry");
+  const nativeClientbound = (id) => Number(protocolIds759.clientboundFrom763[id]);
+  const nativeServerbound = (id) => {
+    const mapping = Object.entries(protocolIds759.serverboundTo763).find(([, target]) => Number(target) === id);
+    assert.ok(mapping, `protocol 759 maps protocol 763 serverbound packet ${id}`);
+    return Number(mapping[0]);
+  };
+  try {
+    oldClient.client.write(makePositionPacketWithId(2.5, 65, 0.5, nativeServerbound(0x14)));
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x68,
+      "protocol 759 movement reaches the protocol 763 peer");
+    const nativeItem = contentIds759.items.acacia_button;
+    const nativeState = contentIds759.itemBlockStates[nativeItem];
+    const canonicalState = Number(blockStateIds759.toCanonical[nativeState]);
+    const p763State = Number(blockStateIds763.toProtocol[canonicalState]);
+    oldClient.client.write(concat(
+      encodeFrame(concat(encodeVarInt(protocolIds759.ignoredServerboundIds[0]), Uint8Array.of(0, 0, 0, 1), encodeString("preview"))),
+      makeProtocol761CreativeSlotPacket(nativeServerbound(0x2b), 36, nativeItem),
+      makeProtocol761BlockPlacePacket(nativeServerbound(0x31), 2, 64, 0, 1, 71)
+    ));
+    await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x06),
+      "protocol 759 ignores chat preview and processes the following block action");
+    const oldBlock = await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x0a),
+      "protocol 759 receives its native block state");
+    assert.equal(readVarIntMaybe(oldBlock, readVarIntMaybe(oldBlock, 0).next + 8).value, nativeState,
+      "protocol 759 block update uses the official 1.19 state ID");
+    const p763Block = await expectPacketIdSkippingUnrelated(legacy.reader, 0x0a,
+      "protocol 763 receives the protocol 759 world edit");
+    assert.equal(readVarIntMaybe(p763Block, readVarIntMaybe(p763Block, 0).next + 8).value, p763State,
+      "the shared Durable Object broadcasts the canonical block identity");
+
+    oldClient.client.write(makeProtocol761EntityAttackPacket(nativeServerbound(0x10), 0x7fff0002));
+    await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x52),
+      "protocol 759 receives sheep metadata");
+    await expectPacketIdSkippingUnrelated(oldClient.reader, nativeClientbound(0x1c),
+      "protocol 759 receives the sheep hurt event");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x52, "protocol 763 receives translated sheep metadata");
+    await expectPacketIdSkippingUnrelated(legacy.reader, 0x1c, "protocol 763 receives the sheep hurt event");
+  } finally {
+    oldClient.client.destroy();
+    legacy.client.destroy();
+  }
+  await waitForPlayersAbsent(["DoJava119", "DoJava1201For759"]);
 });
 
 test("Durable Object routes protocol 760 players, block edits, and sheep attacks through one canonical world", {
@@ -723,7 +1581,7 @@ test("Durable Object routes Java 26.4.1 native block placement and attacks acros
     assert.equal(readVarIntMaybe(legacyBlock, legacyId.next + 8).value, legacyFallback,
       "protocol 763 receives the registered visible fallback");
 
-    modern.client.write(encodeFrame(concat(encodeVarInt(0x01), encodeVarInt(0x7fff0002))));
+    modern.client.write(encodeFrame(concat(encodeVarInt(0x01), encodeVarInt(0x7fff0003))));
     await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x58),
       "protocol 779 receives sheep metadata after its native attack");
     await expectPacketIdSkippingUnrelated(modern.reader, mapClientbound(0x1f),
@@ -865,6 +1723,26 @@ async function connectLoggedIn(port, username) {
   return { client, reader, initialFrames };
 }
 
+async function connectProtocol113(port, username, protocolVersion, protocolIds) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, protocolVersion), makeLoginStart(username)));
+  const positionId = Number(protocolIds.clientboundFrom763[0x3c]);
+  const initialFrames = [];
+  for (let index = 0; index < 64; index++) {
+    let frame;
+    try { frame = await reader.next(); }
+    catch (error) {
+      throw new Error(`protocol ${protocolVersion} timed out after ${initialFrames.length} initial frames: ${initialFrames.map(readPacketId).join(",")}`, { cause: error });
+    }
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionId) break;
+    if (index === 63) throw new Error(`protocol ${protocolVersion} initial position packet was not received`);
+  }
+  return { client, reader, initialFrames };
+}
+
 async function connectProtocol762(port, username) {
   const client = createConnection({ host: "127.0.0.1", port });
   const reader = createTcpFrameReader(client);
@@ -901,6 +1779,97 @@ async function connectProtocol760(port, username) {
   assert.equal(initialFrames.filter((frame) => readPacketId(frame) === chunkPacketId).length, 9,
     "protocol 760 receives nine chunks");
   assert.equal(initialFrames.at(-1).at(-1), 0, "protocol 760 position includes dismountVehicle=false");
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol759(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 759), makeLoginStart(username)));
+  const positionPacketId = Number(protocolIds759.clientboundFrom763[0x3c]);
+  const joinPacketId = Number(protocolIds759.clientboundFrom763[0x28]);
+  const chunkPacketId = Number(protocolIds759.clientboundFrom763[0x24]);
+  const initialFrames = [];
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error("initial Java 1.19 position packet was not received");
+  }
+  assert.ok(initialFrames.some((frame) => readPacketId(frame) === joinPacketId),
+    "protocol 759 receives Join Game");
+  assert.equal(initialFrames.filter((frame) => readPacketId(frame) === chunkPacketId).length, 9,
+    "protocol 759 receives nine chunks");
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol758(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 758), makeLoginStart(username)));
+  const positionPacketId = Number(protocolIds758.clientboundFrom763[0x3c]);
+  const joinPacketId = Number(protocolIds758.clientboundFrom763[0x28]);
+  const chunkPacketId = Number(protocolIds758.clientboundFrom763[0x24]);
+  const initialFrames = [];
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error("initial Java 1.18.2 position packet was not received");
+  }
+  assert.ok(initialFrames.some((frame) => readPacketId(frame) === joinPacketId),
+    "protocol 758 receives its legacy NBT Join Game");
+  assert.equal(initialFrames.filter((frame) => readPacketId(frame) === chunkPacketId).length, 9,
+    "protocol 758 receives nine chunks");
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol117(port, username, protocolVersion, protocolIds) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, protocolVersion), makeLoginStart(username)));
+  const positionPacketId = Number(protocolIds.clientboundFrom763[0x3c]);
+  const joinPacketId = Number(protocolIds.clientboundFrom763[0x28]);
+  const chunkPacketId = Number(protocolIds.clientboundFrom763[0x24]);
+  const lightPacketId = Number(protocolIds.clientboundFrom763[0x27]);
+  const initialFrames = [];
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error(`initial Java protocol ${protocolVersion} position packet was not received`);
+  }
+  assert.ok(initialFrames.some((frame) => readPacketId(frame) === joinPacketId),
+    `protocol ${protocolVersion} receives the native NBT Join Game`);
+  assert.equal(initialFrames.filter((frame) => readPacketId(frame) === chunkPacketId).length, 9,
+    `protocol ${protocolVersion} receives nine chunks`);
+  assert.equal(initialFrames.filter((frame) => readPacketId(frame) === lightPacketId).length, 9,
+    `protocol ${protocolVersion} receives nine separate light updates`);
+  return { client, reader, initialFrames };
+}
+
+async function connectProtocol757(port, username) {
+  const client = createConnection({ host: "127.0.0.1", port });
+  const reader = createTcpFrameReader(client);
+  await once(client, "connect");
+  client.write(concat(makeHandshake(2, 757), makeLoginStart(username)));
+  const positionPacketId = Number(protocolIds757.clientboundFrom763[0x3c]);
+  const joinPacketId = Number(protocolIds757.clientboundFrom763[0x28]);
+  const chunkPacketId = Number(protocolIds757.clientboundFrom763[0x24]);
+  const initialFrames = [];
+  for (let index = 0; index < 64; index++) {
+    const frame = await reader.next();
+    initialFrames.push(frame);
+    if (readPacketId(frame) === positionPacketId) break;
+    if (index === 63) throw new Error("initial Java 1.18/1.18.1 position packet was not received");
+  }
+  assert.ok(initialFrames.some((frame) => readPacketId(frame) === joinPacketId),
+    "protocol 757 receives its 1.18.1 NBT Join Game");
+  assert.equal(initialFrames.filter((frame) => readPacketId(frame) === chunkPacketId).length, 9,
+    "protocol 757 receives nine chunks");
   return { client, reader, initialFrames };
 }
 
@@ -1355,6 +2324,12 @@ function makeCreativeSlotPacket(slot, itemId) {
   )));
 }
 
+function makeSheepInteractPacket(entityId) {
+  return encodeFrame(concat(encodeVarInt(0x10), concat(
+    encodeVarInt(entityId), encodeVarInt(0), encodeVarInt(0), Uint8Array.of(0)
+  )));
+}
+
 function makeBlockPlacePacket(x, y, z, face, sequence) {
   const position = new Uint8Array(8);
   new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
@@ -1399,12 +2374,40 @@ function makeProtocol761CreativeSlotPacket(packetId, slot, itemId) {
   )));
 }
 
+function makeProtocol1152CreativeSlotPacket(packetId, slot, itemId) {
+  return encodeFrame(concat(encodeVarInt(packetId), concat(
+    Uint8Array.of((slot >>> 8) & 0xff, slot & 0xff, 1), concat(encodeVarInt(itemId), Uint8Array.of(1, 0))
+  )));
+}
+
+function makeProtocol1152EntityInteractPacket(packetId, entityId) {
+  return encodeFrame(concat(encodeVarInt(packetId), concat(encodeVarInt(entityId), concat(encodeVarInt(0), encodeVarInt(0)))));
+}
+
 function makeProtocol761BlockPlacePacket(packetId, x, y, z, face, sequence) {
   const position = new Uint8Array(8);
   new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
   return encodeFrame(concat(encodeVarInt(packetId), concat(
     encodeVarInt(0), position, encodeVarInt(face), new Uint8Array(12), Uint8Array.of(0), encodeVarInt(sequence)
   )));
+}
+
+function makeProtocol758BlockPlacePacket(packetId, x, y, z, face) {
+  const position = new Uint8Array(8);
+  new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
+  return encodeFrame(concat(encodeVarInt(packetId), concat(
+    encodeVarInt(0), position, encodeVarInt(face), new Uint8Array(12), Uint8Array.of(0)
+  )));
+}
+
+function makeProtocol758BlockDigPacket(packetId, x, y, z, status) {
+  const position = new Uint8Array(8);
+  new DataView(position.buffer).setBigInt64(0, encodeJava1201Position(x, y, z), false);
+  return encodeFrame(concat(encodeVarInt(packetId), concat(encodeVarInt(status), position, Uint8Array.of(1))));
+}
+
+function makeProtocol758EntityInteractPacket(packetId, entityId) {
+  return encodeFrame(concat(encodeVarInt(packetId), concat(encodeVarInt(entityId), encodeVarInt(0), encodeVarInt(0), Uint8Array.of(0))));
 }
 
 function makeProtocol761EntityAttackPacket(packetId, entityId) {
@@ -1564,6 +2567,16 @@ function encodeFrame(payload) { return concat(encodeVarInt(payload.length), payl
 function encodeString(value) {
   const bytes = new TextEncoder().encode(value);
   return concat(encodeVarInt(bytes.length), bytes);
+}
+function readWireString(bytes, offset) {
+  const length = readVarIntMaybe(bytes, offset);
+  if (!length || length.value < 0 || length.next + length.value > bytes.byteLength) {
+    throw new Error("truncated Minecraft string");
+  }
+  return {
+    value: new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(length.next, length.next + length.value)),
+    next: length.next + length.value
+  };
 }
 function encodeVarInt(value) {
   const bytes = [];
